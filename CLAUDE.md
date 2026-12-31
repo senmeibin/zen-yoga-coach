@@ -33,6 +33,7 @@ Vite 模块化工程，产物是纯静态网页（`dist/`，相对路径，可�
 | `gesture-math.js` | 手势几何判断 `crossed()` / `handPoint()`（纯函数） |
 | `outfit.js` | 人物换装：去掉墨镜和耳机，衣服改素色（配色在 `OUTFIT`） |
 | `motion.js` | 教练动作过渡 `CoachMotion`、分身平滑 `AvatarSmoother` |
+| `contact.js` | 防穿模：手、手臂、脚按身体体积推开，合掌时掌心相对，脚底贴地或贴腿 |
 | `stage.js` | 场景和相机 `makeStage()` / `frame()` |
 | `camera.js` | 摄像头、识别调度 `detect()`、骨架线、屏幕常亮 |
 | `pose-worker.js` | 后台线程里的 MediaPipe 识别（不可用时 `camera.js` 自动退回主线程） |
@@ -104,4 +105,5 @@ Vite 模块化工程，产物是纯静态网页（`dist/`，相对路径，可�
 - `npm test`（`tools/pose-score-test.mjs`）：把每个体式的教练骨架当作识别结果，输出一个交叉评分矩阵。对角线（自己的体式）应该 ≥ 90 分。修改体式或阈值后都要跑一遍。
 - `tools/real-data-test.mjs`（包含在 `npm test` 里）：用真机导出的数据回放评分。拿到新数据后把中位数加进去。
 - `tools/gesture-test.mjs`（包含在 `npm test` 里）：检查没有体式会误触发交叉双臂，以及光标方向正确。
+- 穿模检查 `tools/clip-check.js`：在浏览器里（需要模型）用真实网格计算各部位互相插入的深度，用法见文件开头。改体式、动作或换模型后要对所有体式和过渡跑一遍，标准是小于 1cm。`contact.js` 里的身体尺寸是按 Michelle.glb 调的，换模型要重调。
 - 手动测试：用 https 打开，在电脑上用摄像头站远一点也能测。

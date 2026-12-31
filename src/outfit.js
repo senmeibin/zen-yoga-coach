@@ -31,6 +31,25 @@ function mask(geo,sizes,pick,w,h){
   return g.getImageData(0,0,w,h).data;
 }
 
+// The buns sit exactly where raised arms pass, and the flared trouser legs overlap when the feet are together:
+// swing the buns to the back of the head and slim the calves. Bind pose, metres.
+const step=THREE.MathUtils.smoothstep;
+function reshape(mesh,geo,sizes){
+  const I=geo.index.array,P=geo.attributes.position,N=geo.attributes.normal,part=new Uint16Array(P.count);sizes.forEach((n,t)=>{for(let k=0;k<3;k++)part[I[t*3+k]]=n});
+  const J=geo.attributes.skinIndex,W=geo.attributes.skinWeight,B=mesh.skeleton.bones,v=new THREE.Vector3(),n=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+  const at=x=>{const i=B.findIndex(b=>b.name.endsWith(x));return new THREE.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[i].clone().invert())};
+  const hips=at('Hips').y;
+  const legs=['Left','Right'].map(S=>[at(S+'Leg'),at(S+'Foot')]);
+  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);
+    if(part[i]===HAIR){const k=step(Math.abs(v.x),.085,.125);if(!k)continue;const a=Math.sign(v.x)*k*BUN_BACK;n.fromBufferAttribute(N,i);v.z+=.045;v.applyAxisAngle(Y,a);v.z-=.045;n.applyAxisAngle(Y,a);P.setXYZ(i,v.x,v.y,v.z);N.setXYZ(i,n.x,n.y,n.z)}
+    else if(part[i]===BODY&&v.y<legs[0][0].y+.1){const [k,f]=legs[v.x>0===legs[0][0].x>0?0:1],ax=f.clone().sub(k),t=v.clone().sub(k).dot(ax)/ax.lengthSq(),c=k.clone().addScaledVector(ax,t),d=v.clone().sub(c),r=d.length(),s=step(t,-.15,.35);
+      if(r>.045&&s){const q=.045+(r-.045)*(1-.42*s);c.addScaledVector(d,q/r);P.setXYZ(i,c.x,c.y,c.z);v.copy(c)}
+      }
+    if(part[i]===BODY&&v.y<hips&&v.y>legs[0][0].y-.12&&Math.abs(v.x)<.3){const x=Math.abs(v.x),k=step(hips-v.y,.1,.2);if(x<.03)P.setX(i,v.x+Math.sign(v.x)*(.03-x)*.6*k)}} // ease the inseam
+  P.needsUpdate=N.needsUpdate=true;
+}
+const BUN_BACK=.95; // radians
+
 export function restyle(root){
   let mesh;root.traverse(n=>{if(n.isMesh&&n.material.name==='Ch03_Body')mesh=n});if(!mesh)return;
   const geo=mesh.geometry,sizes=partSizes(geo);if(!sizes.includes(BODY))return;
@@ -56,6 +75,7 @@ export function restyle(root){
   g.putImageData(px,0,0);
   const tex=new THREE.CanvasTexture(g.canvas);for(const k of ['flipY','colorSpace','wrapS','wrapT','anisotropy','channel'])tex[k]=map[k];
   mesh.material.map=tex;map.dispose();mesh.material.specularIntensity=.45; // linen, not satin
+  reshape(mesh,geo,sizes);
   const I=geo.index.array,keep=[];sizes.forEach((n,t)=>{if(!REMOVE.has(n))keep.push(I[t*3],I[t*3+1],I[t*3+2])});
   geo.setIndex(keep);
 }

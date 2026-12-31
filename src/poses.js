@@ -10,7 +10,7 @@ const sideWord=s=>s==='l'?'左':'右', o=s=>s==='l'?'r':'l';
 const A=(m,t,tol,lo,hi,w=1,fall=30)=>({m,t,tol,lo,hi,w,fall}), C=(m,op,t,hint,w=1,ramp=.6)=>({m,op,t,hint,w,ramp}), B=(b,hint,w=1)=>({b,hint,w});
 export const POSES={
  mountain:{name:'上举山式',desc:()=>'双脚并拢站稳，双臂从两侧举过头顶，掌心相对，向上延展脊柱。',
-   fig:()=>F({le:[.40,.07],lw:[.45,-.06],re:[.60,.07],rw:[.55,-.06]}),
+   fig:()=>F({le:[.40,.07],lw:[.475,-.06],re:[.60,.07],rw:[.525,-.06]}),
    checks:()=>[A('lKnee',178,12,'左腿伸直'),A('rKnee',178,12,'右腿伸直'),
      B(g=>g.lw.y<g.nose.y&&g.rw.y<g.nose.y,'双手举过头顶',2),A('lElb',178,28,'左臂伸直'),A('rElb',178,28,'右臂伸直'),
      C('stance','<',1.3,'双脚并拢一些'),A('tilt',0,6,'身体保持正直','身体保持正直',2)]},

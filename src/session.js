@@ -147,7 +147,7 @@ function loop(now){
   const gap=narrow?.55:.82,holding=$('breath').classList.contains('on');
   move.base.x=-gap;you.root.position.x=gap;stage.pads[0].position.x=-gap;stage.pads[1].position.x=gap;
   move.update(dt,holding?((S.hold%8)<4?1:0):null);
-  const P=S.avatar.update(dt);if(P){you.pose(P);you.tint(S.phase==='follow'&&visible?(S.score>=75?C_OK:S.score>=50?C_MID:C_NG):C_IDLE,dt)}
+  const P=S.avatar.update(dt);if(P){you.pose(P,dt);you.tint(S.phase==='follow'&&visible?(S.score>=75?C_OK:S.score>=50?C_MID:C_NG):C_IDLE,dt)}
   you.fade(P&&mode!=='coach'?.86:0,dt);
   coach.ring.position.x=-gap;you.ring.position.x=gap;
   const w=mode==='both'?(narrow?2.8:3.7):2.1,cx=mode==='coach'?-gap:mode==='you'?gap:0;
