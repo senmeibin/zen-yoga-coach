@@ -11,7 +11,7 @@ export function body(L,W,H){const g={};for(const k in J){const p=L[J[k]];g[k]={x
   const near=['s','h','k','a','e','w'].reduce((n,j)=>n+g['l'+j].v-g['r'+j].v,0)>=0?'l':'r',T=Math.hypot(smx-hmx,smy-hmy)||1,floor=Math.max(...Object.keys(J).map(k=>g[k].y));
   const lHip=ang(g.ls,g.lh,g.lk),rHip=ang(g.rs,g.rh,g.rk),pick=(l,r)=>near==='l'?l:r;
   g.trunk=g.tiltAbs=g.bigTilt=Math.abs(g.tilt);g.sKnee=pick(g.lKnee,g.rKnee);g.sHip=pick(lHip,rHip);g.sElb=pick(g.lElb,g.rElb);g.sArm=pick(g.lArm,g.rArm);
-  g.kMin=Math.min(g.lKnee,g.rKnee);g.kMax=Math.max(g.lKnee,g.rKnee);g.hMin=Math.min(lHip,rHip);g.hMax=Math.max(lHip,rHip);g.armMax=Math.max(g.lArm,g.rArm);
+  g.lHip=lHip;g.rHip=rHip;g.kMin=Math.min(g.lKnee,g.rKnee);g.kMax=Math.max(g.lKnee,g.rKnee);g.hMin=Math.min(lHip,rHip);g.hMax=Math.max(lHip,rHip);g.armMax=Math.max(g.lArm,g.rArm);
   g.hipUp=(floor-hmy)/T*100;g.ankUp=(floor-Math.min(g.la.y,g.ra.y))/T*100;g.split=g.ankWide=Math.abs(g.la.x-g.ra.x)/T*100;g.kneeWide=Math.abs(g.lk.x-g.rk.x)/T*100;return g}
 // parts: one {c,v,sub} per rule, in order (v is undefined for yes/no rules)
 export function evaluate(g,checks){

@@ -11,11 +11,11 @@ const wrap=a=>((a+180)%360+360)%360-180;
 
 /* Arm directions as angles in the front plane: 0 = down, 90 = out to the side, 180 = up.
    Interpolating the angle makes arms sweep around the body instead of cutting through it. */
-function toAngle(d,s){let a=Math.atan2(d.x*OUT[s],-d.y)*DEG;if(a<-90)a+=360;return{a,z:Math.asin(clamp(d.z/(d.length()||1),-1,1))*DEG}}
+export function toAngle(d,s){let a=Math.atan2(d.x*OUT[s],-d.y)*DEG;if(a<-90)a+=360;return{a,z:Math.asin(clamp(d.z/(d.length()||1),-1,1))*DEG}}
 function toDir(a,z,s,out){const r=a/DEG,c=Math.cos(z/DEG);return out.set(Math.sin(r)*OUT[s]*c,-Math.cos(r)*c,Math.sin(z/DEG))}
 
 /* A solved pose: angles for the upper body, exact positions for hips and feet. */
-function solve(m,P){
+export function solve(m,P){
   m.root.position.set(0,0,0);const ry=m.root.rotation.y;m.root.rotation.y=0;m.pose(P);
   const at=n=>m.b[n].getWorldPosition(V()),k={y:m.root.position.y,x:0,foot:{},pole:{},arm:{},meet:palmsMeet(P)};
   const sp=V().addVectors(P.ls,P.rs).sub(P.lh).sub(P.rh);
@@ -85,6 +85,7 @@ export class CoachMotion{
     for(const s of SIDES){const dx=c.foot[s].x-hip[s].x-rx,dz=c.foot[s].z-hip[s].z;y=Math.min(y,c.foot[s].y+Math.sqrt(Math.max(.01,max*max-dx*dx-dz*dz))-hip[s].y)}
     root.position.set(rx,y,0).applyQuaternion(yaw).add(base);root.updateMatrixWorld(true);m.begin();
     m.aim(b.Spine,b.Neck,toDir(180-(c.spine.a+Math.sin(this.clock*.7)*.4),c.spine.z-1.2*br,'r',D).clone());
+    if(c.turn)m.contact.roll(b.Spine,V().set(0,1,0),c.turn); // waist
     for(const s of SIDES){const S=s==='l'?'Right':'Left',A=c.arm[s],lift=1.8*(br-.5);
       m.aim(b[S+'Arm'],b[S+'ForeArm'],toDir(A.a+lift,A.z+(A.front||0),s,D));
       m.aim(b[S+'ForeArm'],b[S+'Hand'],toDir(A.a+lift*1.4+A.bend+(A.lag||0),A.fz+(A.front||0)*1.3,s,D));

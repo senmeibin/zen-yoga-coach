@@ -13,6 +13,7 @@ export function worldP(WL){const P={},at=i=>new THREE.Vector3(-WL[i].x,-WL[i].y,
   P.head=at(7).lerp(at(8),.5);P.lt=at(31);P.rt=at(32);return P}
 
 export const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
+const _c=new THREE.Color(),LIMB_OK=new THREE.Color('#3fae7c'),LIMB_NEAR=new THREE.Color('#f2b134'),LIMB_OFF=new THREE.Color('#f0642d');
 const _a=V(),_b=V(),_u=V(),_v=V(),_q=Q(),_bq=Q(),_pq=Q(),_rq=Q();
 let SRC=null,REST_GAP=0;
 // hands held together in the source pose: 1 when the wrists almost touch, 0 when they are apart or crossed
@@ -24,13 +25,29 @@ export class Mannequin{
     this.root.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false;
       const m=n.material=n.material.clone();m.roughness=.75;m.metalness=0;
       if(kind==='you'){m.transparent=true;m.opacity=0;m.emissive=new THREE.Color('#e9b27a');m.emissiveIntensity=.35}
-      this.mats.push(m)}});
+      if(kind==='you')this.paint(n,m);this.mats.push(m)}});
     this.ring=new THREE.Mesh(new THREE.RingGeometry(.36,.45,64),new THREE.MeshBasicMaterial({color:kind==='you'?'#e0a45c':'#5fae8c',transparent:true,opacity:.7}));
     this.ring.rotation.x=-Math.PI/2;this.ring.position.y=.007;
     const g=n=>this.root.getObjectByName('mixamorig'+n)||this.root.getObjectByName('mixamorig:'+n);
     this.b={};for(const n of ['Hips','Spine','Spine2','Neck','Head','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase','HeadTop_End','LeftHandThumb1','LeftHandThumb4','RightHandThumb1','RightHandThumb4','LeftHandMiddle1','LeftHandMiddle4','RightHandMiddle1','RightHandMiddle4'])this.b[n]=g(n);
     this.rest=[];this.root.traverse(n=>{if(n.isBone)this.rest.push([n,n.quaternion.clone()])});
     this.floor=0;this.contact=new Contact(this);
+  }
+  // colour per bone (rgb + strength), blended with the skin weights so it fades softly across the joints
+  paint(mesh,mat){
+    const N=mesh.skeleton.bones.length,part=n=>{n=n.replace(/^mixamorig:?/,'');const s=/^Left/.test(n)?'r':/^Right/.test(n)?'l':'';return/Arm|Hand/.test(n)?s+'Arm':/Leg|Foot|Toe/.test(n)?s+'Leg':/Spine|Hips|Neck|Shoulder/.test(n)?'trunk':''};
+    this.boneLimb=mesh.skeleton.bones.map(b=>part(b.name));this.glow=Array.from({length:N},()=>new THREE.Vector4(0,0,0,0));
+    mat.onBeforeCompile=sh=>{sh.uniforms.glow={value:this.glow};
+      sh.vertexShader=sh.vertexShader.replace('void main() {',`uniform vec4 glow[${N}];varying vec4 vGlow;\nvoid main() {\n vGlow=glow[int(skinIndex.x)]*skinWeight.x+glow[int(skinIndex.y)]*skinWeight.y+glow[int(skinIndex.z)]*skinWeight.z+glow[int(skinIndex.w)]*skinWeight.w;`);
+      sh.fragmentShader=sh.fragmentShader.replace('void main() {','varying vec4 vGlow;\nvoid main() {').replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,vGlow.rgb/max(vGlow.a,.001)*(.55+.45*dot(outgoingLight,vec3(.4))),clamp(vGlow.a,0.,1.)*.82);\n#include <opaque_fragment>')};
+    mat.customProgramCacheKey=()=>'glow'+N;
+  }
+  // limbs: {lArm: 0..1, …} (1 = right, missing = nothing to say) or null; what is wrong pulses so it stands out
+  highlight(limbs,dt,t){
+    const a=1-Math.exp(-dt*5),pulse=.82+.18*Math.sin(t*5);this.level??={};
+    for(const k of ['lArm','rArm','lLeg','rLeg','trunk']){const v=limbs?.[k],l=this.level[k]??={v:1,on:0};l.on+=((limbs&&v!=null?1:0)-l.on)*a;if(v!=null)l.v+=(v-l.v)*a}
+    this.glow.forEach((g,i)=>{const l=this.level[this.boneLimb[i]];if(!l){g.set(0,0,0,0);return}const bad=1-THREE.MathUtils.smoothstep(l.v,.55,.92),w=l.on*(bad>.05?(.35+.65*bad)*(bad>.4?pulse:1):.32);
+      _c.copy(LIMB_OK).lerp(LIMB_NEAR,Math.min(1,bad*2)).lerp(LIMB_OFF,Math.max(0,bad*2-1));g.set(_c.r*w,_c.g*w,_c.b*w,w)});
   }
   aim(bone,child,dir){if(dir.lengthSq()>1e-8)this.aimWorld(bone,child,dir.clone().normalize().applyQuaternion(_rq))}
   aimWorld(bone,child,dir){

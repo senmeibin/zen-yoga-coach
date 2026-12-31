@@ -41,11 +41,12 @@ export function detect(now,gap=0){ // gap: minimum ms between detections, to sav
 }
 
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
-export function drawSkeleton(L,w,h){
+const LIMB_OF=[['trunk',0],['lArm',1],['lArm',1],['rArm',1],['rArm',1],['trunk',0],['trunk',0],['trunk',0],['lLeg',1],['lLeg',1],['rLeg',1],['rLeg',1],['lLeg',1],['rLeg',1]];
+const colour=v=>v==null?'#ffffffe0':v>=.9?'#5fd3a0':v>=.55?'#f2b134':'#f0642d';
+export function drawSkeleton(L,w,h,limbs){
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;$('pip').style.aspectRatio=w/h}else ctx.clearRect(0,0,w,h);
   if(!L)return;
-  ctx.lineCap='round';ctx.lineWidth=h/90;ctx.strokeStyle='#ffffffe0';ctx.beginPath();
-  for(const [a,b] of BONES){ctx.moveTo(L[a].x*w,L[a].y*h);ctx.lineTo(L[b].x*w,L[b].y*h)}ctx.stroke();
+  ctx.lineCap='round';ctx.lineWidth=h/90;BONES.forEach(([a,b],i)=>{ctx.strokeStyle=colour(limbs?.[LIMB_OF[i][0]]);ctx.beginPath();ctx.moveTo(L[a].x*w,L[a].y*h);ctx.lineTo(L[b].x*w,L[b].y*h);ctx.stroke()});
   ctx.fillStyle='#3f9b78';for(let i=11;i<29;i++){if(i>16&&i<23)continue;ctx.beginPath();ctx.arc(L[i].x*w,L[i].y*h,h/75,0,7);ctx.fill()}
 }
 
