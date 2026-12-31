@@ -5,7 +5,7 @@ import {J, body} from '../src/scoring.js';
 import {crossed, handPoint} from '../src/gesture-math.js';
 
 const joints = f => { const L = []; for (const k in J) { const p = f[k === 'nose' ? 'head' : k]; L[J[k]] = {x: 1 - p[0], y: p[1]}; } return body(L, 1000, 1000); };
-const mix = (a, b, t) => Object.fromEntries(Object.keys(a).map(k => [k, [0, 1].map(i => a[k][i] + (b[k][i] - a[k][i]) * t)]));
+const mix = (a, b, t) => Object.fromEntries(Object.keys(a).filter(k => b[k]).map(k => [k, [0, 1].map(i => a[k][i] + (b[k][i] - a[k][i]) * t)]));
 const all = [['站立', REST], ...Object.keys(POSES).flatMap(id => (POSES[id].sided ? ['l', 'r'] : ['']).map(s => { const p = pose(id, s); return [p.name, p.fig]; }))];
 const errors = [], ok = (c, m) => { if (!c) errors.push(m); };
 

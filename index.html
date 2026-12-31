@@ -27,7 +27,7 @@
   <h3>课程</h3>
   <div class="cls" id="clsList"></div>
   <h3>单个体式练习</h3>
-  <div class="grid" id="pzGrid"></div>
+  <div id="pzGrid"></div>
   <h3>最近练习</h3>
   <div class="hist" id="hist"></div>
   <h3>设置</h3>
@@ -41,6 +41,7 @@
     <label><input type="checkbox" id="debug"> 调试面板（调整评分阈值用）</label>
     <button class="sec" id="dbgExportHome" style="display:none">导出调试数据</button>
   </div>
+  <p class="tip">有伤病、高血压、眩晕或怀孕时，请先咨询医生。任何动作出现疼痛就停下来；平衡动作旁边请备好墙或椅子。</p>
   <p class="tip">体重只用于估算消耗热量。所有数据只保存在这台手机的浏览器里，可以在“我的进度”里导出备份。</p>
 </div>
 
@@ -88,7 +89,8 @@
   <h3>每周练习分钟</h3><div class="card ch" id="chWeek"></div>
   <h3>最近 20 次平均分</h3><div class="card ch" id="chScore"></div>
   <h3>每个体式</h3><div id="poseList"></div>
-  <p class="tip">体式得分从 2026 年 12 月 31 日的版本开始记录，保持 5 秒以上才计入。</p>
+  <p class="tip" id="poseTodo"></p>
+  <p class="tip">体式得分从 2026 年 12 月 31 日的版本开始记录，保持 5 秒以上才计入。放松类体式只计时，不打分。</p>
   <h3>备份</h3>
   <div class="set"><button id="bkSave">导出备份</button><button class="sec" id="bkLoad">导入备份</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
   <p class="tip" id="bkMsg" role="status">记录只存在这个浏览器里。换手机或清除浏览数据前，请先导出备份；导入时会合并，不会覆盖现有记录。</p>

@@ -1,5 +1,5 @@
 // Practice history: what a record looks like, statistics, and merging a backup. Pure, tested by tools/progress-test.mjs.
-// record: {t: end time ms, date: 'YYYY-MM-DD', name, min, score, kcal, poses?: [{k: pose key, s: score, h: seconds held}]}
+// record: {t: end time ms, date: 'YYYY-MM-DD', name, min, score (null: only timed poses), kcal, poses?: [{k: pose key, s: score, h: seconds held}]}
 // Records from before 2027 have no t and no poses.
 export const MAX_RECORDS=3000,MIN_HELD=5; // a pose counts once it was held this long
 export const day=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -18,7 +18,7 @@ export function weekly(h,n=8,now=new Date()){
 }
 export function byDay(h){const m={};for(const r of h)(m[r.date]??=[]).push(r);return m}
 export function poseStats(h){
-  const m={};for(const r of h)for(const p of r.poses||[]){if(p.h<MIN_HELD)continue;(m[p.k]??=[]).push(p.s)}
+  const m={};for(const r of h)for(const p of r.poses||[]){if(p.h<MIN_HELD)continue;if(p.s!=null)(m[p.k]??=[]).push(p.s)}
   return Object.fromEntries(Object.entries(m).map(([k,s])=>[k,{scores:s,last:s.at(-1),best:Math.max(...s),count:s.length}]));
 }
 
@@ -26,7 +26,7 @@ const num=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)?Math.min(b,Math.max(a
 // Accepts only well-formed records: a backup file can come from anywhere.
 export function clean(r,keys){
   if(!r||typeof r!=='object'||typeof r.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(r.date)||day(parse(r.date))!==r.date)return null;
-  const min=num(r.min,0,600),score=num(r.score,0,100);if(min==null||score==null)return null;
+  const min=num(r.min,0,600),score=r.score===null?null:num(r.score,0,100);if(min==null||score==null&&r.score!==null)return null;
   const o={date:r.date,name:String(r.name??'练习').slice(0,40),min,score,kcal:num(r.kcal,0,9999)??0},t=num(r.t,0,4e12);if(t)o.t=t;
   if(Array.isArray(r.poses))o.poses=r.poses.slice(0,60).filter(p=>p&&keys.includes(p.k)&&num(p.s,0,100)!=null).map(p=>({k:p.k,s:num(p.s,0,100),h:num(p.h,0,3600)??0}));
   return o;

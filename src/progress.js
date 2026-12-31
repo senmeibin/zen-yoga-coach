@@ -47,14 +47,16 @@ function calendar(h){
   $('cal').innerHTML='一二三四五六日'.split('').map(x=>`<span>${x}</span>`).join('')+cells.join('');
   $('cal').querySelectorAll('button').forEach(b=>b.onclick=()=>{picked=b.dataset.d;calendar(hist())});
   const rs=days[picked]||[];
-  $('dayList').innerHTML=`<p>${md(picked)}</p>`+(rs.length?rs.map(r=>`<div><b>${esc(r.name)}</b><span>${r.min.toFixed(1)} 分钟 · ${r.score} 分 · 约 ${r.kcal||0} 千卡</span></div>`).join(''):'<div><span>这天没有练习</span></div>');
+  $('dayList').innerHTML=`<p>${md(picked)}</p>`+(rs.length?rs.map(r=>`<div><b>${esc(r.name)}</b><span>${r.min.toFixed(1)} 分钟${r.score==null?'':` · ${r.score} 分`} · 约 ${r.kcal||0} 千卡</span></div>`).join(''):'<div><span>这天没有练习</span></div>');
 }
 export function renderProgress(){
   const h=hist(),st=streaks(h),ps=poseStats(h);
   $('pgCount').textContent=h.length;$('pgMin').textContent=Math.round(h.reduce((a,r)=>a+r.min,0));$('pgBest').textContent=st.best;
   calendar(h);bars($('chWeek'),weekly(h));
-  const empty='<p class="tip">完成一次练习后，这里会显示分数变化</p>';if(h.length)line($('chScore'),h.slice(-20));else $('chScore').innerHTML=empty;
-  $('poseList').innerHTML=KEYS.map(([id,s])=>{const p=pose(id,s),x=ps[p.key];return`<div class="${x?'':'none'}"><img alt="" src="${THUMB[p.key]||''}"><b>${esc(p.name)}<small>${x?`练过 ${x.count} 次`:'还没有得分记录'}</small></b>${x?spark(x.scores)||'<i></i>':'<i></i>'}<span>${x?`<b>${x.last}</b> 分<small>最好 ${x.best}</small>`:'–'}</span></div>`}).join('');
+  const empty='<p class="tip">完成一次练习后，这里会显示分数变化</p>';const sc=h.filter(r=>r.score!=null);if(sc.length)line($('chScore'),sc.slice(-20));else $('chScore').innerHTML=empty;
+  const done=KEYS.filter(([id,s])=>ps[id+s]),todo=KEYS.length-done.length;
+  $('poseTodo').textContent=todo?`还有 ${todo} 个体式没练过，去首页挑一个试试`:'所有体式都练过了，真棒';
+  $('poseList').innerHTML=done.map(([id,s])=>{const p=pose(id,s),x=ps[p.key];return`<div class="${x?'':'none'}"><img alt="" src="${THUMB[p.key]||''}"><b>${esc(p.name)}<small>${x?`练过 ${x.count} 次`:'还没有得分记录'}</small></b>${x?spark(x.scores)||'<i></i>':'<i></i>'}<span>${x?`<b>${x.last}</b> 分<small>最好 ${x.best}</small>`:'–'}</span></div>`}).join('');
 }
 export function openProgress(){month=new Date();picked=day();show('progress');renderProgress();history.pushState({page:'progress'},'')}
 export function initProgress(){

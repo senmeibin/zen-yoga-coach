@@ -9,7 +9,8 @@ import {Contact} from './contact.js';
 // 2D pose figure → 3D points
 export const fig3=f=>{const P={};for(const k in f)P[k]=new THREE.Vector3((f[k][0]-.5)*2,(.92-f[k][1])*2,(f[k][2]||0)*2);return P};
 // world landmarks (metres, x→image right, y down, z away) → mirror-view points like fig3
-export function worldP(WL){const P={};for(const k in J){if(k==='nose')continue;const p=WL[J[k]];P[k]=new THREE.Vector3(-p.x,-p.y,-p.z)}return P}
+export function worldP(WL){const P={},at=i=>new THREE.Vector3(-WL[i].x,-WL[i].y,-WL[i].z);for(const k in J)if(k!=='nose')P[k]=at(J[k]);
+  P.head=at(7).lerp(at(8),.5);P.lt=at(31);P.rt=at(32);return P}
 
 export const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
 const _a=V(),_b=V(),_u=V(),_v=V(),_q=Q(),_bq=Q(),_pq=Q(),_rq=Q();
@@ -27,7 +28,7 @@ export class Mannequin{
     this.ring=new THREE.Mesh(new THREE.RingGeometry(.36,.45,64),new THREE.MeshBasicMaterial({color:kind==='you'?'#e0a45c':'#5fae8c',transparent:true,opacity:.7}));
     this.ring.rotation.x=-Math.PI/2;this.ring.position.y=.007;
     const g=n=>this.root.getObjectByName('mixamorig'+n)||this.root.getObjectByName('mixamorig:'+n);
-    this.b={};for(const n of ['Hips','Spine','Neck','Head','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase','HeadTop_End','LeftHandThumb1','LeftHandThumb4','RightHandThumb1','RightHandThumb4','LeftHandMiddle1','LeftHandMiddle4','RightHandMiddle1','RightHandMiddle4'])this.b[n]=g(n);
+    this.b={};for(const n of ['Hips','Spine','Spine2','Neck','Head','LeftArm','LeftForeArm','LeftHand','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase','HeadTop_End','LeftHandThumb1','LeftHandThumb4','RightHandThumb1','RightHandThumb4','LeftHandMiddle1','LeftHandMiddle4','RightHandMiddle1','RightHandMiddle4'])this.b[n]=g(n);
     this.rest=[];this.root.traverse(n=>{if(n.isBone)this.rest.push([n,n.quaternion.clone()])});
     this.floor=0;this.contact=new Contact(this);
   }

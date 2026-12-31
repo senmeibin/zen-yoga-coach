@@ -1,10 +1,10 @@
 import {asset} from './assets.js';
-import {$} from './util.js';
+import {$,cfg} from './util.js';
 
 export const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d');
 let worker=null,lm=null,stream=null,facing='user',wake=null;
 let busy=false,shotAt=0,sentShot=0,result=null,run=0,lastVT=-1;
-const wasm=asset('wasm'),task=asset('models/pose_landmarker_lite.task');
+const wasm=asset('wasm'),task=asset(`models/pose_landmarker_${cfg.lite?'lite':'full'}.task`); // the full model is needed for floor poses
 
 function startWorker(){
   return new Promise((ok,no)=>{

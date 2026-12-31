@@ -19,7 +19,9 @@ export class Contact{
     this.m=m;const b=m.b;m.root.updateMatrixWorld(true);const at=n=>b[n].getWorldPosition(V());
     this.rest={};for(const [n,q] of m.rest)this.rest[n.uuid]=q;
     const inv=b.Head.matrixWorld.clone().invert(),hd=at('Head'),tp=at('HeadTop_End');
-    this.buns=[-1,1].map(x=>mix(hd,tp,.62).add(V(x*.115,0,-.175)).applyMatrix4(inv)); // hair buns, carried by the head
+    this.buns=[tp.clone().add(V(0,.05,-.035)).applyMatrix4(inv)]; // the top knot, carried by the head
+    // turns a bone's own axes back to the bind pose's world axes
+    this.bind={Hips:b.Hips.getWorldQuaternion(Q()).invert()};for(const S of ['Left','Right'])this.bind[S+'UpLeg']=b[S+'UpLeg'].getWorldQuaternion(Q()).invert();
     this.len={};this.palm={};this.sole={};this.toe={};
     for(const s of ['l','r']){const S=SIDE[s],wq=n=>b[n].getWorldQuaternion(Q()).invert();
       this.len[s]={u:at(S+'Arm').distanceTo(at(S+'ForeArm')),f:at(S+'ForeArm').distanceTo(at(S+'Hand')),h:at(S+'Hand').distanceTo(at(S+'HandMiddle4')),t:at(S+'UpLeg').distanceTo(at(S+'Leg')),c:at(S+'Leg').distanceTo(at(S+'Foot'))};
@@ -75,7 +77,7 @@ export class Contact{
     const head=at('Head'),top=at('HeadTop_End'),solid=[ // capsules: a, b, radius, which arm points they stop
       {a:mix(head,top,.3),b:mix(head,top,.76),r:.118,arm:true},{a:hips.clone().addScaledVector(spine,.02),b:mix(hips,neck,.8),r:.132,round:true},
       {a:mix(at('LeftUpLeg'),at('RightUpLeg'),.12),b:mix(at('LeftUpLeg'),at('RightUpLeg'),.88),r:.118,round:true}];
-    for(const x of this.buns){const c=x.clone().applyMatrix4(b.Head.matrixWorld);solid.push({a:c,b:c.clone().addScaledVector(spine,.01),r:.085,arm:true})}
+    for(const x of this.buns){const c=x.clone().applyMatrix4(b.Head.matrixWorld);solid.push({a:c,b:c.clone().addScaledVector(spine,.01),r:.055,arm:true})}
     for(const S of ['Left','Right']){const h=at(S+'UpLeg'),k=at(S+'Leg'),a=at(S+'Foot');const side=Math.sign(h.clone().sub(hips).dot(lat));solid.push({a:h,b:k,r:.095,round:true,side},{a:k,b:a,r:.085,round:true,side,shin:true})}
     const fix=(p,i)=>{for(const [x,y,l] of [['s','e',i.u],['e','w',i.f],['w','t',i.h]]){const d=p[y].clone().sub(p[x]);if(d.lengthSq()<1e-9)d.copy(fwd);p[y].copy(p[x]).addScaledVector(d.normalize(),l)}};
     const raw={l:{...P.l},r:{...P.r}};for(const s of ['l','r'])for(const j in raw[s])raw[s][j]=P[s][j].clone();
