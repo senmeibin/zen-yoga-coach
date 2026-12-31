@@ -7,6 +7,7 @@ import {CoachMotion,AvatarSmoother} from './motion.js';
 import {makeStage,frame} from './stage.js';
 import {THUMB,renderHome} from './home.js';
 import {say} from './speech.js';
+import {music} from './sound.js';
 import {loadMP,detect,drawSkeleton,cam,stopCam,flipCam,keepAwake} from './camera.js';
 import {gesturesWanted,crossProgress,feedHand,moveCursor,hideCursor,carryOn,stopGestures} from './gesture.js';
 import {applyTuning,debug} from './debug.js';
@@ -33,7 +34,7 @@ export async function startClass(cls){
   }catch(e){$('ldT').textContent='启动失败';$('ldP').textContent=(e.message||e)+'。请允许摄像头权限，并用 https 网址打开本页。';$('ldBack').style.display='inline-flex';return}
   $('loading').style.display='none';
   S={cls,items:cls.items.map(([id,s,h])=>({...applyTuning(pose(id,s)),hold:h})),i:0,phase:'scan',t0:performance.now(),scanT:0,results:[],start:performance.now(),avatar:new AvatarSmoother(),lastDet:0,score:0,snap:true,paused:null,lost:0};move.go(fig3(REST));you.fade(0,9);
-  setHud('身体扫描','','–');say('请站到画面中央，双手自然下垂，让全身进入画面',true);
+  music.start();setHud('身体扫描','','–');say('请站到画面中央，双手自然下垂，让全身进入画面',true);
   if(!running){running=true;requestAnimationFrame(loop)}
 }
 function setHud(name,step,score){$('pName').textContent=name;$('pStep').textContent=step;$('score').textContent=score;setRing(0);$('fill').style.width='0';$('breath').classList.remove('on')}
@@ -51,7 +52,7 @@ function finishItem(){
 }
 function nextItem(){if(S.i+1<S.items.length)beginItem(S.i+1);else endSession()}
 function endSession(){
-  if(!S)return;if(S.paused)unpause(performance.now());const s=S;S=null;debug.save();
+  if(!S)return;if(S.paused)unpause(performance.now());const s=S;S=null;debug.save();music.stop();
   hideCursor();$('crossHint').classList.remove('on');if(gesturesWanted())carryOn();else stopCam();
   const min=(performance.now()-s.start)/60000,r=s.results;
   const avg=r.length?Math.round(r.reduce((a,x)=>a+x.score,0)/r.length):0,kcal=Math.round(3*cfg.weight*min/60);
@@ -69,12 +70,12 @@ const TURN=()=>W>H?'；退不开就把手机竖着放':'';
 /* Pausing stops every clock: demo, hold, time limit and total practice time. */
 function pause(why,since){
   if(!S||S.paused)return;S.paused={why,since,back:0};$('breath').classList.remove('on');$('crossHint').classList.remove('on');
-  const away=why==='away';$('menu').classList.toggle('away',away);$('menu').classList.add('on');
+  const away=why==='away';$('menu').classList.toggle('away',away);$('menu').classList.add('on');music.soften(true);
   $('menuP').textContent=away?'没有看到你的全身，回到画面中会自动继续':gesturesWanted()?'举起一只手移动光标，停在按钮上 1.5 秒确认':'';
   say(away?'已暂停，回到画面中会自动继续':'已暂停',true);
 }
 function unpause(now){
-  const d=now-S.paused.since;S.t0+=d;S.start+=d;S.paused=null;S.lost=0;hideCursor();$('menu').classList.remove('on');
+  const d=now-S.paused.since;S.t0+=d;S.start+=d;S.paused=null;S.lost=0;music.soften(false);hideCursor();$('menu').classList.remove('on');
 }
 const msg=(t,c)=>{$('msg').textContent=t;$('msg').style.color=c};
 const C_OK=new THREE.Color('#4fae86'),C_MID=new THREE.Color('#e0a63e'),C_NG=new THREE.Color('#e07a56'),C_IDLE=new THREE.Color('#e9b27a');
@@ -86,12 +87,12 @@ let lastNow=0;
 function loop(now){
   if(!S){running=false;return}
   requestAnimationFrame(loop);
-  const dt=Math.min(.1,(now-(lastNow||now))/1000);lastNow=now;
+  const dt=Math.min(.1,(now-(lastNow||now))/1000);lastNow=now;debug.drawn(dt);
   stage.resize();
   // ---- landmarks: arrive from the worker at their own pace; det = seconds since the previous one ----
   let L=S.L,det=0;const R=detect(now),newFrame=!!R;
   if(R){det=S.lastDet?Math.min(.5,(now-S.lastDet)/1000):0;S.lastDet=now;
-    W=R.w;H=R.h;L=S.L=R.L;debug.detected(R.ms);drawSkeleton(L,W,H);
+    W=R.w;H=R.h;L=S.L=R.L;debug.detected(R.ms,now-R.t);drawSkeleton(L,W,H);
     if(R.WL)S.avatar.push(worldP(R.WL),det);
   }
   const key=[0,11,12,23,24,25,26,27,28];

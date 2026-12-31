@@ -103,10 +103,10 @@ export class AvatarSmoother{
   push(P,dt){ // once per detection
     if(!this.goal){this.goal=P;this.vel={};for(const k in P)this.vel[k]=V();this.P=Object.fromEntries(Object.entries(P).map(([k,v])=>[k,v.clone()]));return}
     dt=clamp(dt,.01,.3);const v=V();
-    for(const k in P){v.subVectors(P[k],this.goal[k]).divideScalar(dt);this.vel[k].lerp(v,alpha(1,dt));
-      this.goal[k].lerp(P[k],alpha(1.6+3*this.vel[k].length(),dt))}
+    for(const k in P){v.subVectors(P[k],this.goal[k]).divideScalar(dt);this.vel[k].lerp(v,alpha(2,dt));
+      this.goal[k].lerp(P[k],alpha(1.8+6*this.vel[k].length(),dt))}
   }
   update(dt){ // once per drawn frame: glide between detections
-    if(!this.goal)return null;const a=1-Math.exp(-dt/.07);for(const k in this.P)this.P[k].lerp(this.goal[k],a);return this.P;
+    if(!this.goal)return null;const a=1-Math.exp(-dt/.04);for(const k in this.P)this.P[k].lerp(this.goal[k],a);return this.P;
   }
 }

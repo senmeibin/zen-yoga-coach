@@ -3,7 +3,7 @@ import {$} from './util.js';
 
 export const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d');
 let worker=null,lm=null,stream=null,facing='user',wake=null;
-let busy=false,result=null,run=0,lastVT=-1;
+let busy=false,shotAt=0,sentShot=0,result=null,run=0,lastVT=-1;
 const wasm=asset('wasm'),task=asset('models/pose_landmarker_lite.task');
 
 function startWorker(){
@@ -21,7 +21,7 @@ async function startMain(){ // for browsers without OffscreenCanvas WebGL in wor
 let failures=0;
 function onResult({data:d}){
   busy=false;if(d.failed){if(++failures>=5)dropWorker(d.failed);return}
-  failures=0;if(d.id===run)result=d;
+  failures=0;if(d.id===run){d.t=sentShot;result=d}
 }
 function dropWorker(why){if(!worker)return;console.warn('pose worker:',why);worker.terminate();worker=null;busy=true;startMain().finally(()=>{busy=false})}
 let loading=null;
@@ -32,9 +32,9 @@ export function loadMP(){
 // Call every drawn frame: returns a new detection when one is ready, and keeps the detector fed.
 let lastSent=0;
 export function detect(now,gap=0){ // gap: minimum ms between detections, to save power
-  if(!busy&&now-lastSent>=gap&&vid.readyState>=2&&vid.videoWidth&&vid.currentTime!==lastVT){lastVT=vid.currentTime;lastSent=now;
+  if(!busy&&now-lastSent>=gap&&vid.readyState>=2&&vid.videoWidth&&vid.currentTime!==lastVT){lastVT=vid.currentTime;lastSent=now;sentShot=shotAt||now;
     if(worker){busy=true;const id=run;createImageBitmap(vid).then(f=>{if(worker)worker.postMessage({id,frame:f,time:now},[f]);else f.close()}).catch(()=>{busy=false})}
-    else if(lm){const t=performance.now(),r=lm.detectForVideo(vid,now);result={L:r.landmarks?.[0]||null,WL:r.worldLandmarks?.[0]||null,w:vid.videoWidth,h:vid.videoHeight,ms:performance.now()-t}}
+    else if(lm){const t=performance.now(),r=lm.detectForVideo(vid,now);result={L:r.landmarks?.[0]||null,WL:r.worldLandmarks?.[0]||null,w:vid.videoWidth,h:vid.videoHeight,ms:performance.now()-t,t:sentShot}}
   }
   const r=result;result=null;return r;
 }
@@ -60,6 +60,9 @@ async function ultraWide(current){ // lens names are only readable once the came
   const all=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
   return all.find(d=>d.kind==='videoinput'&&d.deviceId&&d.deviceId!==current&&side.test(d.label)&&/ultra.?wide|超广角|超廣角|超広角/i.test(d.label));
 }
+// when the frame on screen was taken, to measure the real delay
+function watchFrames(){vid.requestVideoFrameCallback?.((now,m)=>{shotAt=m.captureTime||now;watchFrames()})}
+watchFrames();
 export let view='';
 async function open(){
   end(stream);let s=await get({facingMode:facing});

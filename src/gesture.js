@@ -10,12 +10,12 @@ const IDLE_OFF=180; // seconds without anyone in view before the camera is switc
 const TARGETS='#recGo,.cl,.pz,#sumAgain,#sumHome,#menu button';
 export const gesturesWanted=()=>cfg.gesture!==false;
 
-let hand=null,goal=null,pos=null,target=null,held=0,off=0,edge=0,blocked=null,screen='';
+let hand=null,goal=null,pos=null,target=null,held=0,off=0,edge=0,blocked=null,fresh=false,screen='';
 let crossT=0,crossMiss=0,seen=0,lastDet=0;
 
 function feed(L,W,H){const g=L&&body(L,W,H);
   goal=g?handPoint(g,hand):null;hand=goal?.side||null}
-export function hideCursor(){goal=pos=hand=null;aim(null);$('cursor').classList.remove('on')}
+export function hideCursor(){goal=pos=hand=null;screen='';aim(null);$('cursor').classList.remove('on')}
 function aim(el){if(el===target)return;target?.classList.remove('aim');target=el;held=0;off=0;el?.classList.add('aim')}
 
 // the button under the cursor, or the nearest one within reach
@@ -28,16 +28,17 @@ function find(root,x,y){
 // Move the cursor and run the dwell timer. Call once per drawn frame while a screen accepts hand input.
 export function moveCursor(root,dt,scroll){
   const c=$('cursor');
-  if(root.id!==screen){screen=root.id;aim(null);blocked=pos&&{...pos}} // new screen: ignore the hand until it moves
-  if(!goal){pos=null;aim(null);c.classList.remove('on');blocked=null;return}
+  if(root.id!==screen){screen=root.id;aim(null);blocked=null;fresh=true} // new screen: a hand that is already up must move or drop first
+  if(!goal){pos=null;aim(null);c.classList.remove('on');blocked=null;fresh=false;return}
   const gx=goal.x*innerWidth,gy=goal.y*innerHeight;
   if(!pos)pos={x:gx,y:gy};else{ // slow and steady when aiming, quick when travelling
     const far=Math.hypot(gx-pos.x,gy-pos.y)/innerWidth,a=1-Math.exp(-dt*(4+Math.min(14,far*90)));pos.x+=(gx-pos.x)*a;pos.y+=(gy-pos.y)*a}
+  if(fresh){fresh=false;blocked={...pos}}
   let arrow='';
   if(scroll){const e=document.scrollingElement,max=e.scrollHeight-innerHeight,dir=goal.y>.95&&e.scrollTop<max-2?1:goal.y<.05&&e.scrollTop>2?-1:0;
     edge=dir?edge+dt:0; // passing over the edge does not scroll, resting there does
     if(edge>.5){e.scrollTop+=dir*Math.max(1,dt*380);arrow=dir>0?'↓':'↑'}}
-  if(blocked&&Math.hypot(pos.x-blocked.x,pos.y-blocked.y)>50)blocked=null;
+  if(blocked&&Math.hypot(pos.x-blocked.x,pos.y-blocked.y)>70)blocked=null;
   const el=arrow||blocked?null:find(root,pos.x,pos.y);
   if(el===target||arrow||!target){aim(el);off=0;if(target)held+=dt}
   else if((off+=dt)>.35)aim(el); // a short slip off the button keeps the progress

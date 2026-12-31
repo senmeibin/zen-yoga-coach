@@ -32,14 +32,14 @@ function record(p,res){
 const pct=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.round((s.length-1)*q)]};
 const summary=a=>({p10:pct(a,.1),median:pct(a,.5),p90:pct(a,.9)});
 async function exportData(){
-  const out={date:new Date().toISOString(),ua:navigator.userAgent,camera:`${view} ${cv.width}×${cv.height}`,tuning:tune,measured:{}};
+  const out={date:new Date().toISOString(),ua:navigator.userAgent,speed:store.get('zc_perf',null),camera:`${view} ${cv.width}×${cv.height}`,tuning:tune,measured:{}};
   for(const k in samples){const s=samples[k];if(!s.score.length)continue;
     out.measured[k]={name:s.name,frames:s.score.length,score:summary(s.score),rules:s.rules.map((a,i)=>({i,...(s.labels?.[i]||{}),...summary(a)}))}}
   const text=JSON.stringify(out,null,1);
   try{await navigator.clipboard.writeText(text);alert('调试数据已复制，可以粘贴发送')}catch(e){prompt('请手动复制调试数据',text)}
 }
 
-let item=null,rows=[],lastDraw=0,lastT=0,fps=0,ms=0;
+let item=null,rows=[],lastDraw=0,lastT=0,fps=0,ms=0,lag=0,draw=0;
 const on=()=>!!cfg.debug;
 const num=(c,v)=>c.op?v.toFixed(2):String(Math.round(v));
 function build(p){
@@ -62,7 +62,8 @@ function sync(r){r.steps.forEach(f=>f());r.el.classList.toggle('tuned',isTuned(r
 
 export const debug={
   locked:()=>on()&&$('dbgLock').checked,
-  detected(t){ms=ms?ms*.9+t*.1:t},
+  detected(t,d){ms=ms?ms*.9+t*.1:t;lag=lag?lag*.9+d*.1:d},
+  drawn(dt){if(dt)draw=draw?draw*.97+dt*.03:dt},
   // once per camera frame
   frame({phase,item:p,L,visible,g}){
     if(!on())return;
@@ -73,12 +74,12 @@ export const debug={
     if(now-lastDraw<150)return;lastDraw=now;
     const vis=L?Math.min(...[0,11,12,23,24,25,26,27,28].map(i=>L[i].visibility??1)):0;
     const ht=L?Math.max(L[27].y,L[28].y)-L[0].y:0;
-    $('dbgInfo').textContent=`${{scan:'扫描',demo:'示范',follow:'跟练',pause:'暂停'}[phase]} · 识别 ${ms.toFixed(0)}ms / ${fps.toFixed(0)}fps · 可见度 ${vis.toFixed(2)} · 身高占比 ${ht.toFixed(2)} · 总分 ${res?res.score:'–'} · ${view} ${cv.width}×${cv.height}`;
+    $('dbgInfo').textContent=`${{scan:'扫描',demo:'示范',follow:'跟练',pause:'暂停'}[phase]} · 识别 ${ms.toFixed(0)}ms / ${fps.toFixed(0)}fps · 延迟 ${Math.round(lag)}ms · 画面 ${draw?Math.round(1/draw):0}fps · 可见度 ${vis.toFixed(2)} · 身高占比 ${ht.toFixed(2)} · 总分 ${res?res.score:'–'} · ${view} ${cv.width}×${cv.height}`;
     rows.forEach((r,i)=>{const x=res?.parts[i];
       r.val.textContent=!x?'–':x.v==null?(x.sub?'✓':'✗'):num(x.c,x.v);
       r.sub.textContent=x?Math.round(x.sub*100):'–';r.sub.style.color=!x?'':x.sub>=1?'var(--ok)':x.sub>=.5?'var(--mid)':'var(--ng)'});
   },
-  save(){lastT=0;if(on())store.set('zc_dbg',samples)},
+  save(){lastT=0;if(on()){store.set('zc_dbg',samples);store.set('zc_perf',{detectMs:Math.round(ms),detectFps:Math.round(fps),delayMs:Math.round(lag),drawFps:draw?Math.round(1/draw):0})}},
 };
 
 function syncPanel(){$('debugPanel').classList.toggle('on',on());$('dbgExportHome').style.display=on()?'':'none'}
