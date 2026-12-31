@@ -4,6 +4,7 @@ import {COURSES,KINDS,TIPS,TUTORIALS,kindOf,lessons,minutes} from './library.js'
 import {back,go,page,redraw} from './nav.js';
 import {FLOWS,MOVES,single,flowMinutes} from './flows.js';
 import {FlowMotion} from './flow-motion.js';
+import {FOCUS,LEVELS,plan} from './planner.js';
 import {Mannequin} from './mannequin.js';
 import {makeStage,frame} from './stage.js';
 import {Coach,still} from './coach.js';
@@ -50,7 +51,8 @@ const LISTS={flows:['流动','动作连绵不停，跟着教练和呼吸一起�
 function drawTiles(){cards($('tiles'),[
   {key:keyOf(TUTORIALS[0].cover),title:'教程',note:`${TUTORIALS.length} 套，先学后练`,open:()=>go('list','tutorials')},
   {key:keyOf(COURSES[4].cover),title:'课程',note:`${COURSES.length} 节，直接跟练`,open:()=>go('list','courses')},
-  {key:'flow_cloud',title:'流动',note:`${FLOWS.length} 套，像太极一样不停`,open:()=>go('list','flows')}]);
+  {key:'flow_cloud',title:'流动',note:`${FLOWS.length} 套，像太极一样不停`,open:()=>go('list','flows')},
+  {key:'halfMoonl',title:'智能排课',note:'选时长和重点，每次不同',open:()=>{made=null;go('planner')}}]);
   cards($('kinds'),KINDS.map(k=>({key:k.cover,title:k.name,note:`${k.poses.length} 个 · ${k.desc}`,open:()=>go('list',k.id)})))}
 function drawList(id){
   const L=LISTS[id],k=KINDS.find(x=>x.id===id);$('lsT').textContent=L?L[0]:k.name;$('lsD').textContent=L?L[1]:k.desc;$('lsBody').className=L?'cls':'grid';
@@ -67,13 +69,25 @@ function drawFlow(id){
   $('dtGo').innerHTML='<button>开始</button>';$('dtGo').firstChild.onclick=()=>startClass(c);$('dtTips').innerHTML=['看着教练，一起慢慢动，慢半拍也算对','吸气时打开或向上，呼气时合拢或落下'].map(t=>`<li><b>要点</b>${t}</li>`).join('')+'<li><b>注意</b>手臂不用伸到最直，肩膀放松</li>';
   $('dtBody').hidden=$('dtH').hidden=false;$('dtH').textContent='点一个动作单独练';cards($('dtBody'),ids.map(m=>({key:'flow_'+m,title:MOVES[m].name,note:MOVES[m].tip,open:()=>startClass(single(m))})));return'detail';
 }
+/* ---- a class made to order ---- */
+let made=null;
+function drawPlanner(){
+  const o=cfg.plan??={min:10,lv:1,focus:'all'},chips=(el,list,key)=>{el.innerHTML=list.map(([v,t])=>`<button class="chip" aria-pressed="${o[key]===v}">${t}</button>`).join('');[...el.children].forEach((b,i)=>b.onclick=()=>{o[key]=list[i][0];store.set('zc_cfg',cfg);drawPlanner()})};
+  chips($('plMin'),[5,10,15,20,30].map(m=>[m,m]),'min');chips($('plLv'),LEVELS.map((t,i)=>[i,t]),'lv');chips($('plFocus'),Object.entries(FOCUS),'focus');
+  const recent=[...new Set(hist().slice(-4).flatMap(r=>(r.poses||[]).map(p=>p.k)).map(k=>POSES[k]?k:k.slice(0,-1)))];
+  made=plan({...o,seed:Math.floor(Math.random()*1e9),skip:cfg.skip||[],recent});const ls=lessons(made);
+  $('plMeta').textContent=`${ls.length} 个动作 · 约 ${minutes(made)} 分钟`+(cfg.skip?.length?` · 已避开你不想做的 ${cfg.skip.length} 个动作`:'');
+  cards($('plBody'),ls.map((p,i)=>({key:keyOf(made.items.find(x=>x[0]===p)),title:`${i+1}. ${POSES[p].name}`,note:POSES[p].sided?'左右两侧':'',open:()=>go('pose',p)})));return'planner';
+}
 function drawPose(id){
   const p=POSES[id],sides=p.sided?['l','r']:[''],hold=p.timed?40:30,run=(name,items,teach)=>()=>startClass({id:'single',name,teach,items});
   $('dtT').textContent=p.name;$('dtPic').innerHTML=sides.map(s=>pic(id+s)).join('');$('dtD').textContent=p.desc(sides[0]).replace(/^身体转向.侧，侧面对着镜头。/,'');
   $('dtMeta').textContent=[kindOf(id).name,p.view==='side'?'侧面对着镜头':'正面对着镜头',p.timed?'只计时，不打分':''].filter(Boolean).join(' · ');
   const B=[['先学后练',run(p.name,sides.map(s=>[id,s,20]),true)],...(p.sided?[['两侧直接练',run(p.name,sides.map(s=>[id,s,hold]))],['只练左侧',run(pose(id,'l').name,[[id,'l',hold]])],['只练右侧',run(pose(id,'r').name,[[id,'r',hold]])]]:[['直接练',run(p.name,[[id,'',hold]])]])];
   $('dtGo').innerHTML=B.map(([t],i)=>`<button class="${i?'sec':''}">${t}</button>`).join('');$('dtGo').querySelectorAll('button').forEach((b,i)=>b.onclick=B[i][1]);
-  $('dtTips').innerHTML=TIPS[id].map((t,i)=>`<li><b>${i<2?'要点':'注意'}</b>${esc(t)}</li>`).join('');$('dtBody').hidden=$('dtH').hidden=true;return'detail';
+  $('dtTips').innerHTML=TIPS[id].map((t,i)=>`<li><b>${i<2?'要点':'注意'}</b>${esc(t)}</li>`).join('');
+  const skip=(cfg.skip||[]).includes(id),b=document.createElement('button');b.className='sec chip';b.setAttribute('aria-pressed',skip);b.textContent=skip?'已避开，点一下恢复':'排课时避开这个动作';b.onclick=()=>{cfg.skip=skip?cfg.skip.filter(x=>x!==id):[...(cfg.skip||[]),id];store.set('zc_cfg',cfg);drawPose(id)};$('dtGo').append(b);
+  $('dtBody').hidden=$('dtH').hidden=true;return'detail';
 }
 // the hero coach flows through the recommended class
 function heroLoop(now){
@@ -87,7 +101,7 @@ function heroLoop(now){
 export function initHome(onStart){
   startClass=onStart;makeThumbs();
   hero=makeStage($('heroGL'));heroCoach=new Mannequin('coach');hero.sc.add(heroCoach.root);heroMove=new Coach(heroCoach);
-  page('home',()=>{renderHome();drawTiles();return'home'});page('list',drawList);page('class',drawClass);page('pose',drawPose);page('flow',drawFlow);page('settings',()=>'settings');
+  page('home',()=>{renderHome();drawTiles();return'home'});page('list',drawList);page('class',drawClass);page('pose',drawPose);page('flow',drawFlow);page('planner',()=>made&&$('plBody').children.length&&cfg.plan?'planner':drawPlanner());$('plNew').onclick=drawPlanner;$('plStart').onclick=()=>startClass(made);page('settings',()=>'settings');
   $('goSettings').onclick=()=>go('settings');document.querySelectorAll('.goBack').forEach(b=>b.onclick=back);
   redraw();requestAnimationFrame(heroLoop);
 }

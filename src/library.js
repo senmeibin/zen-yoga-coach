@@ -81,8 +81,8 @@ export const lessons=c=>[...new Set(c.items.map(i=>i[0]))]; // the different pos
 const readTime=s=>s.length*.27+1.3;
 export const steps=(p)=>[p.desc,...TIPS[p.id].map((t,i)=>(i<2?'要点：':'注意：')+t)];
 export {readTime};
-export function minutes(c){
+export function minutes(c,exact=false){
   const seen=new Set();let s=10;for(const [id,side,hold] of c.items){const first=!seen.has(id);seen.add(id);s+=hold*1.15+(c.teach&&first?steps({id,desc:POSES[id].desc(side)}).reduce((a,x)=>a+readTime(x),0)+5:11)}
-  return Math.max(1,Math.round(s/60));
+  return exact?s/60:Math.max(1,Math.round(s/60));
 }
 export const COURSES=CLASSES;

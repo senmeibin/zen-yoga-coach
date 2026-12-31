@@ -57,7 +57,7 @@ export function renderProgress(){
   const empty='<p class="tip">完成一次练习后，这里会显示分数变化</p>';const sc=h.filter(r=>r.score!=null);if(sc.length)line($('chScore'),sc.slice(-20));else $('chScore').innerHTML=empty;
   const done=KEYS.filter(([id,s])=>ps[id+s]),todo=KEYS.length-done.length;
   $('poseTodo').textContent=todo?`还有 ${todo} 个体式没练过，去首页挑一个试试`:'所有体式都练过了，真棒';
-  $('poseList').innerHTML=done.map(([id,s])=>{const p=pose(id,s),x=ps[p.key];return`<div class="${x?'':'none'}"><img alt="" src="${THUMB[p.key]||''}"><b>${esc(p.name)}<small>${x?`练过 ${x.count} 次`:'还没有得分记录'}</small></b>${x?spark(x.scores)||'<i></i>':'<i></i>'}<span>${x?`<b>${x.last}</b> 分<small>最好 ${x.best}</small>`:'–'}</span></div>`}).join('');
+  $('poseList').innerHTML=done.map(([id,s])=>{const p=pose(id,s),x=ps[p.key];return`<div class="${x?'':'none'}"><img alt="" src="${THUMB[p.key]||''}"><b>${esc(p.name)}<small>${x?`练过 ${x.count} 次`+(x.still?` · 稳定度 ${x.still.at(-1)}${x.still.length>1?`（最好 ${Math.max(...x.still)}）`:''}`:''):'还没有得分记录'}</small></b>${x?spark(x.scores)||'<i></i>':'<i></i>'}<span>${x?`<b>${x.last}</b> 分<small>最好 ${x.best}</small>`:'–'}</span></div>`}).join('');
 }
 export function initProgress(){
   page('progress',()=>{month=new Date();picked=day();renderProgress();return'progress'});$('goProgress').onclick=()=>go('progress');$('pgBack').onclick=back;

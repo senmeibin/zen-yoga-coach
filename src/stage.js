@@ -60,8 +60,15 @@ export function makeStage(canvas,{shadows=true,mats=[0]}={}){
   // a few petals drifting by
   let petals=null;const N=cfg.lite||matchMedia('(prefers-reduced-motion:reduce)').matches?0:16,o=new THREE.Object3D();
   if(N){petals=new THREE.InstancedMesh(new THREE.CircleGeometry(.028,6),new THREE.MeshBasicMaterial({color:'#f3b9b4',side:THREE.DoubleSide,transparent:true,opacity:.85}),N);petals.frustumCulled=false;sc.add(petals)}
+  // petals that come off the hands
+  const M=cfg.lite||matchMedia('(prefers-reduced-motion:reduce)').matches?0:90,seeds=[];let trail=null,slot=0;
+  if(M){trail=new THREE.InstancedMesh(new THREE.CircleGeometry(.024,7),new THREE.MeshBasicMaterial({color:'#ffffff',side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false}),M);trail.frustumCulled=false;const hue=['#f3a9ad','#f8c9c4','#f6d9a0','#ee9aa6'];for(let i=0;i<M;i++){seeds.push({life:0,p:V(),v:V(),s:0});trail.setColorAt(i,new THREE.Color(hue[i%4]));o.scale.setScalar(0);o.updateMatrix();trail.setMatrixAt(i,o.matrix)}sc.add(trail)}
   const cam=new THREE.PerspectiveCamera(32,1,.1,60);
   const st={r,sc,cam,pads,
+    // let one petal go at `at`, drifting on in the direction the hand was moving
+    petal(at,vel){if(!M)return;const q=seeds[slot=(slot+1)%M];q.life=q.full=2.2+Math.random()*1.4;q.p.copy(at);q.v.copy(vel).multiplyScalar(.35);q.v.x+=(Math.random()-.5)*.12;q.v.y+=Math.random()*.1;q.v.z+=(Math.random()-.5)*.12;q.s=Math.random()*9},
+    drift(dt){if(!M)return;let any=false;seeds.forEach((q,i)=>{if(q.life<=0&&!q.shown)return;any=true;q.life-=dt;q.shown=q.life>0;const a=q.full-q.life;q.v.multiplyScalar(Math.exp(-dt*1.1));q.v.y-=dt*.1;q.p.addScaledVector(q.v,dt);q.p.x+=Math.sin(a*2.3+q.s)*dt*.07;
+      o.position.copy(q.p);o.rotation.set(a*1.9+q.s,a*1.3+q.s*2,q.s);const k=q.shown?Math.min(1,a*5)*Math.min(1,q.life/.7):0;o.scale.set(k,k*.62,k);o.updateMatrix();trail.setMatrixAt(i,o.matrix)});if(any)trail.instanceMatrix.needsUpdate=true},
     tick(t){if(!petals)return;for(let i=0;i<N;i++){const s=i*7.31,y=3-((t*.16+s)%3.2);o.position.set(((s*1.7+t*.12)%6)-3+Math.sin(t*.6+s)*.25,y,-.7-(s%1.9));o.rotation.set(t*.7+s,t*.5+s*2,s);o.scale.set(1,.6,1);o.updateMatrix();petals.setMatrixAt(i,o.matrix)}petals.instanceMatrix.needsUpdate=true},
     resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;if(canvas.width!==Math.floor(w*r.getPixelRatio())||canvas.height!==Math.floor(h*r.getPixelRatio()))r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}};
   st.tick(0);return st;

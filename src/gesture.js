@@ -7,7 +7,7 @@ import {say} from './speech.js';
 
 export const DWELL=1.5,CROSS=2;
 const IDLE_OFF=180; // seconds without anyone in view before the camera is switched off
-const TARGETS='#recGo,.cl,.pz,#sumAgain,#sumHome,#menu button,#goProgress,#goSettings,.goBack,#dtGo button,#pgBack,#calPrev,#calNext';
+const TARGETS='#recGo,.cl,.pz,#sumAgain,#sumHome,#menu button,#goProgress,#goSettings,.goBack,#dtGo button,#plGo button,.chip,#pgBack,#calPrev,#calNext';
 export const gesturesWanted=()=>cfg.gesture!==false;
 
 let hand=null,goal=null,pos=null,target=null,held=0,off=0,edge=0,blocked=null,fresh=false,screen='';

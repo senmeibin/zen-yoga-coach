@@ -7,10 +7,12 @@ import {AvatarSmoother} from './motion.js';
 import {Coach,freePose,ground,restPose,still} from './coach.js';
 import {makeStage,frame} from './stage.js';
 import {THUMB} from './home.js';
-import {steps,readTime} from './library.js';
+import {KINDS,steps,readTime} from './library.js';
 import {FlowMotion} from './flow-motion.js';
 import {Follower,places} from './flows.js';
 import {limbScores} from './limbs.js';
+import {Stability} from './stability.js';
+const BALANCE=new Set(KINDS.find(k=>k.id==='balance').poses);
 import {goHome,initNav,redraw} from './nav.js';
 import {say} from './speech.js';
 import {music} from './sound.js';
@@ -48,10 +50,21 @@ export async function startClass(cls){
 function setHud(name,step,score){$('pName').textContent=name;$('pStep').textContent=step;$('score').textContent=score;setRing(0);$('fill').style.width='0';$('breath').classList.remove('on')}
 function setRing(v,col){const f=$('ringFg');f.style.strokeDashoffset=213.6*(1-v/100);f.style.stroke=col||'var(--ok)'}
 function beginItem(i,hint=''){
+  S.still=BALANCE.has(S.items[i].id)?new Stability():null;$('sway').classList.remove('on');
   const now=performance.now();S.i=i;S.phase='demo';S.t0=now;S.hold=0;S.sum=0;S.n=0;S.best=0;S.reached=false;
   const it=S.items[i];setHud(it.name,`${i+1} / ${S.items.length}`,'–');S.demo=Math.max(7,move.go(it)+3.6);
   S.lesson=it.teach?{list:steps(it),i:0,t0:now}:null;
   msg('看教练示范','var(--ink)');say(hint+(it.teach?'下面学习':'')+it.name+'。'+it.desc,true);
+}
+/* ---- petals leave the hands that do well: along the way when they move, now and then when they hold ---- */
+const hands={};
+function petals(dt){
+  if(!S.lit||!dt)return;
+  for(const [who,bone,limb] of [[you,'RightHandMiddle4','lArm'],[you,'LeftHandMiddle4','rArm'],...(S.phase==='flow'?[[coach,'RightHandMiddle4',null],[coach,'LeftHandMiddle4',null]]:[])]){
+    if(!who.root.visible)continue;const id=who.kind+bone,h=hands[id]??={p:V(),v:V(),due:0,on:false};who.b[bone].getWorldPosition(_a);
+    if(h.on){_b.subVectors(_a,h.p).divideScalar(dt);if(_b.lengthSq()<25)h.v.lerp(_b,1-Math.exp(-dt*8))}h.p.copy(_a);h.on=true;
+    const good=limb?(S.lit[limb]??1)>=.8&&S.score>=75:true,sp=h.v.length();h.due+=good?dt*(sp>.12?Math.min(11,2+sp*14):S.phase==='follow'?.9:0)*(limb?1:.45):0;
+    if(h.due>=1){h.due=0;stage.petal(_a,h.v)}}
 }
 /* ---- flowing classes: the coach's clock runs on its own, there is nothing to hold ---- */
 function beginFlow(){
@@ -81,23 +94,23 @@ function flowStep(now,dt,det,newFrame,L,visible){
 function finishFlow(){S.results=S.items.filter(x=>x.n>5).map(x=>({name:x.name,key:x.key,score:Math.round(x.sum/x.n),held:0}));endSession()}
 function finishItem(){
   const it=S.items[S.i];const score=S.n?Math.round(S.sum/S.n):Math.round(S.best*.8);
-  S.results.push({name:it.name,key:it.key,score:it.timed?null:score,held:Math.round(S.hold)}); // timed poses have no score
+  S.results.push({name:it.name,key:it.key,score:it.timed?null:score,held:Math.round(S.hold),still:S.still?.score??null}); // timed poses have no score
   if(S.i+1<S.items.length)say(S.hold>=it.hold?'完成，休息一下':'我们进入下一个',true);
   nextItem();
 }
 function nextItem(){if(S.i+1<S.items.length)beginItem(S.i+1);else endSession()}
 function endSession(){
   if(!S)return;if(S.paused)unpause(performance.now());document.body.classList.remove('low');const s=S;S=null;debug.save();music.stop();
-  hideCursor();$('crossHint').classList.remove('on');if(gesturesWanted())carryOn();else stopCam();
+  $('sway').classList.remove('on');hideCursor();$('crossHint').classList.remove('on');if(gesturesWanted())carryOn();else stopCam();
   const min=(performance.now()-s.start)/60000,r=s.results;
   const sc=r.filter(x=>x.score!=null),avg=sc.length?Math.round(sc.reduce((a,x)=>a+x.score,0)/sc.length):null,kcal=Math.round(3*cfg.weight*min/60);
-  if(r.length){const h=hist();h.push({t:Date.now(),date:today(),name:s.cls.name,min:+min.toFixed(1),score:avg,kcal,poses:s.flow?[]:sc.map(x=>({k:x.key,s:x.score,h:x.held}))});
+  if(r.length){const h=hist();h.push({t:Date.now(),date:today(),name:s.cls.name,min:+min.toFixed(1),score:avg,kcal,poses:s.flow?[]:sc.map(x=>({k:x.key,s:x.score,h:x.held,...(x.still!=null?{b:x.still}:{})}))});
     if(!store.set('zc_hist',h.slice(-MAX_RECORDS)))alert('手机存储空间不足，这次练习没有保存');
     navigator.storage?.persist?.().catch(()=>{})} // ask the browser not to clear the history on its own
   $('sumTitle').textContent=r.length?'练习完成':'练习已结束';$('sumSub').textContent=s.cls.name;
   $('sumScore').textContent=avg??'–';$('sumMin').textContent=min.toFixed(1);$('sumKcal').textContent=kcal;
   const stars=x=>x>=90?'★★★':x>=75?'★★☆':x>=60?'★☆☆':'☆☆☆';
-  $('sumRows').innerHTML=r.map(x=>`<div><img alt="" src="${THUMB[x.key]||''}"><b>${esc(x.name)}</b><span class="stars">${x.score==null?'':stars(x.score)}</span><span>${x.score==null?'已完成':esc(x.score)+' 分'}</span></div>`).join('')||'<div><span></span><span>这次没有完成任何体式</span></div>';
+  $('sumRows').innerHTML=r.map(x=>`<div><img alt="" src="${THUMB[x.key]||''}"><b>${esc(x.name)}</b><span class="stars">${x.score==null?'':stars(x.score)}</span><span>${x.score==null?'已完成':esc(x.score)+' 分'}${x.still==null?'':`<small>稳定度 ${x.still}</small>`}</span></div>`).join('')||'<div><span></span><span>这次没有完成任何体式</span></div>';
   $('sumAgain').onclick=()=>startClass(s.cls);
   if(r.length)say(avg==null?'练习完成，辛苦了':`练习完成，平均${avg}分，辛苦了`,true);
   show('summary');
@@ -106,7 +119,7 @@ function endSession(){
 const TURN=()=>W>H?'；退不开就把手机竖着放':'';
 /* Pausing stops every clock: demo, hold, time limit and total practice time. */
 function pause(why,since){
-  if(!S||S.paused)return;S.paused={why,since,back:0};$('breath').classList.remove('on');$('crossHint').classList.remove('on');
+  if(!S||S.paused)return;S.paused={why,since,back:0};$('sway').classList.remove('on');$('breath').classList.remove('on');$('crossHint').classList.remove('on');
   const away=why==='away';$('menu').classList.toggle('away',away);$('menu').classList.add('on');music.soften(true);
   $('menuP').textContent=away?'没有看到你的全身，回到画面中会自动继续':gesturesWanted()?'举起一只手移动光标，停在按钮上 1.5 秒确认':'';
   say(away?'已暂停，回到画面中会自动继续':'已暂停',true);
@@ -176,14 +189,15 @@ function loop(now){
     const it=S.items[S.i],t=(now-S.t0)/1000;
     if(!visible){const m=free?(L?'看不太清，请调整一下位置或角度':'正在重新找你，请保持动作'):'请让全身进入画面';msg(m,'var(--ng)');if(!free||now-S.lost>3000)say(m);$('breath').classList.remove('on')}
     else{
-      const g=body(L,W,H),{score,hint,parts}=evaluate(g,it.checks);S.limbs=limbScores(parts,g);S.best=Math.max(S.best,score);S.score=score;
+      const g=body(L,W,H),{score,hint,parts}=evaluate(g,it.checks);S.limbs=limbScores(parts,g);
+      if(S.still){const now=S.still.push(g,det,score>=75);$('sway').classList.toggle('on',score>=75);$('swayDot').style.transform=`translate(${Math.max(-26,Math.min(26,S.still.dx*230))}px,${Math.max(-26,Math.min(26,S.still.dy*230))}px)`;$('swayDot').className=now>=75?'':now>=45?'mid':'off'}S.best=Math.max(S.best,score);S.score=score;
       const col=score>=75?'var(--ok)':score>=50?'var(--mid)':'var(--ng)';$('score').textContent=score;setRing(score,col);
       if(score>=75){
         S.hold+=det;S.sum+=score;S.n++;
         if(!S.reached){S.reached=true;say('很好，保持住，跟着呼吸',true)}
         const left=Math.max(0,Math.ceil(it.hold-S.hold));msg(hint&&(score<90||Math.min(...Object.values(S.limbs))<.55)?`保持 ${left} 秒 · ${hint}`:`很好，保持 ${left} 秒`,'var(--ok)');
         const b=$('breath'),ph=(S.hold%8)<4;b.classList.add('on');b.textContent=ph?'吸气':'呼气';b.style.transform=`scale(${ph?1.3:1})`;
-      }else{$('breath').classList.remove('on');msg(hint||'调整姿势','var(--ng)');if(t>2.5)say(hint)}
+      }else{$('breath').classList.remove('on');$('sway').classList.remove('on');msg(hint||'调整姿势','var(--ng)');if(t>2.5)say(hint)}
       $('fill').style.width=Math.min(100,S.hold/it.hold*100)+'%';
       if(!debug.locked()&&(S.hold>=it.hold||t>75))finishItem();
     }
@@ -208,7 +222,7 @@ function loop(now){
   frame(stage.cam,w,h,cx,cy,az,_b);_a.set(cx,cy,0);
   if(S.snap){camPos.copy(_b);camLook.copy(_a);S.snap=false}
   else for(const k of ['x','y','z']){camPos[k]=damp(camPos[k],_b[k],2.6,dt);camLook[k]=damp(camLook[k],_a[k],2.6,dt)}
-  stage.cam.position.copy(camPos);stage.cam.lookAt(camLook);stage.tick(now/1000);
+  stage.cam.position.copy(camPos);stage.cam.lookAt(camLook);stage.tick(now/1000);petals(dt);stage.drift(dt);
   stage.r.render(stage.sc,stage.cam);
   place('lblCoach',coach,coach.root.visible);place('lblYou',you,you.root.visible);
 }

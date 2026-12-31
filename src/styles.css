@@ -174,3 +174,15 @@ body.low:has(#session.on):not(:has(#menu.on)) #pip.on{top:58px;bottom:auto;right
 .hands .pz b{font-size:19px}.hands #dtGo button{min-height:64px;font-size:19px;padding:0 26px}.hands .goBack,.hands .duo button{min-height:54px;font-size:18px}
 [hidden]{display:none!important}
 .set select{font:inherit;font-size:16px;max-width:210px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+
+/* ---- chips, planner, stillness ---- */
+.field{display:grid;gap:8px;width:100%}.field>span{color:var(--mut);font-size:14px}.set.col{display:grid;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:42px;padding:0 16px;font-size:15px;font-weight:600;background:#24382f0d;color:var(--ink);border-radius:21px}
+.chip[aria-pressed=true]{background:var(--ok);color:#fff}
+#plGo{display:flex;gap:10px;margin:18px 0 4px}#plGo button{min-width:120px}
+.hands .chip{min-height:58px;font-size:19px;padding:0 24px}.hands .chips{gap:16px}.hands #plGo button{min-height:64px;font-size:19px}
+#sway{position:absolute;left:16px;top:154px;width:72px;height:72px;border-radius:50%;background:var(--glass);border:2px solid #2a7a5a88;display:none}
+#sway.on{display:block}#sway i{position:absolute;inset:21px;border-radius:50%;border:2px dashed #2a7a5a77}
+#swayDot{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:#2a7a5a;transition:transform .12s linear}#swayDot.mid{background:#e0a020}#swayDot.off{background:#e0592b}
+#sway span{position:absolute;top:100%;left:0;right:0;text-align:center;font-size:12px;color:var(--mut)}
+#sumRows small{display:block;color:var(--mut);font-size:12px;text-align:right}

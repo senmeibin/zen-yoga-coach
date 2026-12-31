@@ -42,6 +42,16 @@
   <ul id="dtTips"></ul>
   <h3 id="dtH"></h3><div class="grid" id="dtBody"></div>
 </div>
+<div id="planner" class="scr pg">
+  <div class="brand"><button class="sec goBack">返回</button><h1>智能排课</h1></div><p class="lead">选好时间和重点，每次都排一节新课</p>
+  <div class="set col">
+    <div class="field"><span>时长（分钟）</span><div class="chips" id="plMin"></div></div>
+    <div class="field"><span>难度</span><div class="chips" id="plLv"></div></div>
+    <div class="field"><span>重点</span><div class="chips" id="plFocus"></div></div>
+  </div>
+  <div id="plGo"><button id="plStart">开始</button><button class="sec" id="plNew">换一组</button></div>
+  <p class="lead" id="plMeta"></p><div class="grid" id="plBody"></div>
+</div>
 <div id="settings" class="scr pg">
   <div class="brand"><button class="sec goBack">返回</button><h1>设置</h1></div>
   <div class="set">
@@ -49,7 +59,9 @@
     <label><input type="checkbox" id="voice"> 语音提示</label>
     <label>声音 <select id="voiceName"></select></label><button class="sec" id="voiceTry">试听</button>
     <label><input type="checkbox" id="music"> 练习音乐</label>
-    <label>音量 <input type="range" id="vol" min="5" max="100" step="5"></label>
+    <label>音乐音量 <input type="range" id="vol" min="5" max="100" step="5"></label>
+    <div class="field"><span>自然声（可以选几种）</span><div class="chips" id="nature"></div></div>
+    <label>自然声音量 <input type="range" id="natureVol" min="5" max="100" step="5"></label>
     <label><input type="checkbox" id="lite"> 省电模式（旧手机卡顿时打开）</label>
     <label><input type="checkbox" id="gesture"> 手势操作（首页和总结页也会用摄像头）</label>
     <label><input type="checkbox" id="debug"> 调试面板（调整评分阈值用）</label>
@@ -66,6 +78,7 @@
   <div id="top"><div id="pName"></div><div id="pStep"></div><button class="sec" id="bPause">暂停</button><button class="sec" id="bSkip">跳过</button><button class="sec" id="bFlip">换镜头</button><button class="sec" id="bEnd">结束</button></div>
   <div id="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" stroke="#24382f1f"/><circle id="ringFg" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div><b id="score">–</b><small>姿势评分</small></div></div>
   <div id="breath">吸气</div>
+  <div id="sway" aria-hidden="true"><i></i><u id="swayDot"></u><span>重心</span></div>
   <div id="bottom"><div id="msg"></div><div id="bar"><div id="fill"></div></div></div>
   <div id="debugPanel">
     <div class="dbgBar"><button class="sec" id="dbgMin">收起</button><label><input type="checkbox" id="dbgLock"> 锁定体式</label><button class="sec" id="dbgExport">导出</button><button class="sec" id="dbgReset">恢复默认</button></div>
