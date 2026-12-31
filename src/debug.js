@@ -1,6 +1,7 @@
 // Debug panel: live metric / sub-score per rule, on-device threshold tuning, and export of what was measured.
 import {$,cfg,store} from './util.js';
 import {METRICS,evaluate} from './scoring.js';
+import {cv,view} from './camera.js';
 
 /* Tuning is stored per pose and rule index, together with the default it replaced:
    when the default in poses.js changes, the old override is ignored. Both sides of a pose share it. */
@@ -31,7 +32,7 @@ function record(p,res){
 const pct=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.round((s.length-1)*q)]};
 const summary=a=>({p10:pct(a,.1),median:pct(a,.5),p90:pct(a,.9)});
 async function exportData(){
-  const out={date:new Date().toISOString(),ua:navigator.userAgent,tuning:tune,measured:{}};
+  const out={date:new Date().toISOString(),ua:navigator.userAgent,camera:`${view} ${cv.width}×${cv.height}`,tuning:tune,measured:{}};
   for(const k in samples){const s=samples[k];if(!s.score.length)continue;
     out.measured[k]={name:s.name,frames:s.score.length,score:summary(s.score),rules:s.rules.map((a,i)=>({i,...(s.labels?.[i]||{}),...summary(a)}))}}
   const text=JSON.stringify(out,null,1);
@@ -72,7 +73,7 @@ export const debug={
     if(now-lastDraw<150)return;lastDraw=now;
     const vis=L?Math.min(...[0,11,12,23,24,25,26,27,28].map(i=>L[i].visibility??1)):0;
     const ht=L?Math.max(L[27].y,L[28].y)-L[0].y:0;
-    $('dbgInfo').textContent=`${{scan:'扫描',demo:'示范',follow:'跟练',pause:'暂停'}[phase]} · 识别 ${ms.toFixed(0)}ms / ${fps.toFixed(0)}fps · 可见度 ${vis.toFixed(2)} · 身高占比 ${ht.toFixed(2)} · 总分 ${res?res.score:'–'}`;
+    $('dbgInfo').textContent=`${{scan:'扫描',demo:'示范',follow:'跟练',pause:'暂停'}[phase]} · 识别 ${ms.toFixed(0)}ms / ${fps.toFixed(0)}fps · 可见度 ${vis.toFixed(2)} · 身高占比 ${ht.toFixed(2)} · 总分 ${res?res.score:'–'} · ${view} ${cv.width}×${cv.height}`;
     rows.forEach((r,i)=>{const x=res?.parts[i];
       r.val.textContent=!x?'–':x.v==null?(x.sub?'✓':'✗'):num(x.c,x.v);
       r.sub.textContent=x?Math.round(x.sub*100):'–';r.sub.style.color=!x?'':x.sub>=1?'var(--ok)':x.sub>=.5?'var(--mid)':'var(--ng)'});

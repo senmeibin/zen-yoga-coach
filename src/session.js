@@ -64,6 +64,8 @@ function endSession(){
   if(r.length)say(`练习完成，平均${avg}分，辛苦了`,true);
   renderHome();show('summary');
 }
+// a phone standing upright sees much more height from the same spot
+const TURN=()=>W>H?'；退不开就把手机竖着放':'';
 /* Pausing stops every clock: demo, hold, time limit and total practice time. */
 function pause(why,since){
   if(!S||S.paused)return;S.paused={why,since,back:0};$('breath').classList.remove('on');$('crossHint').classList.remove('on');
@@ -109,11 +111,12 @@ function loop(now){
     if(!S)return; // the menu may have ended the class
   }else if(S.phase==='scan'){
     mode='you';
+    if(S.lastDet&&W>H&&!S.tipped&&!S.scanT&&now-S.start>8000){S.tipped=true;say('如果退不开，把手机竖着放，可以拍到更高的范围',true)}
     if(!S.lastDet)msg('正在准备识别，请稍等…','var(--ink)');
-    else if(!visible){S.scanT=0;msg(L?'请后退一点，让头到脚都在画面里':'没有检测到人，请站到画面中央','var(--ng)')}
+    else if(!visible){S.scanT=0;msg(L?'请后退一点，让头到脚都在画面里'+TURN():'没有检测到人，请站到画面中央','var(--ng)')}
     else{const ht=Math.max(L[27].y,L[28].y)-L[0].y;
-      if(ht>.92){S.scanT=0;msg('太近了，请后退一点','var(--ng)')}
-      else if(ht<.4){S.scanT=0;msg('太远了，请靠近一点','var(--ng)')}
+      if(ht>.92){S.scanT=0;msg('太近了，请后退一点'+TURN(),'var(--ng)')}
+      else if(ht<.28){S.scanT=0;msg('太远了，请靠近一点','var(--ng)')}
       else if(newFrame){S.scanT+=det;msg(`正在扫描身体… ${Math.min(100,Math.round(S.scanT/3*100))}%`,'var(--ok)');$('fill').style.width=Math.min(100,S.scanT/3*100)+'%';
         if(S.scanT>=3){say('扫描完成',true);beginItem(0,gesturesWanted()?'想暂停时，双臂在胸前交叉两秒。':'')}}}
   }else if(S.phase==='demo'){

@@ -62,7 +62,7 @@ h3{font-family:var(--serif);font-weight:600;letter-spacing:.06em;font-size:21px;
 #score{font-size:28px;font-weight:800}#ring small{font-size:11px;color:var(--mut);margin-top:3px}
 #breath{position:absolute;left:16px;top:64px;width:72px;height:72px;border-radius:50%;border:2px solid #2a7a5a88;display:none;align-items:center;justify-content:center;font-size:14px;font-weight:700;transition:transform 4s ease-in-out;background:var(--glass)}
 #breath.on{display:flex}
-#pip{display:none;pointer-events:none;z-index:5;position:fixed;right:12px;bottom:70px;width:min(30vw,220px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:3px solid #fff;background:#dfeae2;box-shadow:0 4px 18px #24382f26}
+#pip{display:none;pointer-events:none;z-index:5;position:fixed;right:12px;bottom:70px;height:132px;aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:3px solid #fff;background:#dfeae2;box-shadow:0 4px 18px #24382f26}
 #pip.on{display:block}
 #pip video,#pip canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mirror{transform:scaleX(-1)}
@@ -72,7 +72,7 @@ h3{font-family:var(--serif);font-weight:600;letter-spacing:.06em;font-size:21px;
 #fill{height:100%;width:0;background:var(--ok);transition:width .25s}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:var(--bg);text-align:center;padding:24px}
 #loading p{color:var(--mut)}
-@media(max-width:600px){#msg{font-size:17px;padding-right:0}#pip{bottom:auto;top:154px;width:34vw}}
+@media(max-width:600px){#msg{font-size:17px;padding-right:0}#pip{bottom:auto;top:154px;height:128px}}
 
 /* ---- summary ---- */
 #summary{max-width:720px;margin:0 auto;padding:24px 16px 40px}
@@ -110,8 +110,8 @@ h3{font-family:var(--serif);font-weight:600;letter-spacing:.06em;font-size:21px;
 #cursor b{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;color:var(--ok)}
 .aim{outline:4px solid var(--ok);outline-offset:3px}
 /* read from across the room */
-.hands #pip{width:min(24vw,160px);top:auto;bottom:12px}
-.hands:has(#session.on) #pip{width:min(30vw,220px);bottom:70px}
+.hands #pip{height:96px;top:auto;bottom:12px}
+.hands:has(#session.on) #pip{height:132px;bottom:70px}
 .hands .pz{font-size:17px}.hands .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
 .hands .cl b{font-size:21px}.hands .cls{gap:18px}
 .hands #recGo{min-height:60px;font-size:20px;padding:0 32px}
@@ -124,5 +124,5 @@ h3{font-family:var(--serif);font-weight:600;letter-spacing:.06em;font-size:21px;
 #menu.on{display:flex}#menu h2{font-family:var(--serif);font-weight:600;font-size:32px;letter-spacing:.1em}
 #menu div{display:flex;gap:26px;width:min(100%,760px)}#menu button{flex:1;min-height:104px;border-radius:26px;font-size:22px;padding:0 12px}
 #menu p{color:var(--mut);font-size:16px;min-height:26px}#menu.away div{display:none}
-@media(max-width:600px){#menu div{flex-direction:column;gap:20px;max-width:300px}#menu button{flex:none;min-height:84px}#top{gap:5px;padding:10px 8px}#top button{padding:0 10px;font-size:13px}#pName{font-size:20px}.hands:has(#session.on) #pip{width:34vw;top:154px;bottom:auto}}
-body:has(#menu.on) #pip.on{width:112px;top:auto;bottom:10px;opacity:.9}
+@media(max-width:600px){#menu div{flex-direction:column;gap:20px;max-width:300px}#menu button{flex:none;min-height:84px}#top{gap:5px;padding:10px 8px}#top button{padding:0 10px;font-size:13px}#pName{font-size:20px}.hands:has(#session.on) #pip{height:128px;top:154px;bottom:auto}}
+body:has(#menu.on) #pip.on{height:66px;top:auto;bottom:10px;opacity:.9}

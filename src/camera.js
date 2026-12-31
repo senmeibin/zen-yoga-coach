@@ -41,7 +41,7 @@ export function detect(now,gap=0){ // gap: minimum ms between detections, to sav
 
 const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
 export function drawSkeleton(L,w,h){
-  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}else ctx.clearRect(0,0,w,h);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;$('pip').style.aspectRatio=w/h}else ctx.clearRect(0,0,w,h);
   if(!L)return;
   ctx.lineCap='round';ctx.lineWidth=h/90;ctx.strokeStyle='#ffffffe0';ctx.beginPath();
   for(const [a,b] of BONES){ctx.moveTo(L[a].x*w,L[a].y*h);ctx.lineTo(L[b].x*w,L[b].y*h)}ctx.stroke();
@@ -51,10 +51,24 @@ export function drawSkeleton(L,w,h){
 let opening=null,wanted=false;
 // Opens the camera, or keeps the one already running.
 export function cam(){wanted=true;if(opening)return opening;if(stream?.active)return Promise.resolve();return opening=open().finally(()=>{opening=null})}
+/* Get the widest view the phone offers, so small rooms work: the full 4:3 sensor (16:9 crops the top and
+   bottom), an ultra-wide lens where the browser names one, and the lowest zoom. */
+const get=which=>navigator.mediaDevices.getUserMedia({video:{...which,width:{ideal:1280},height:{ideal:960},frameRate:{ideal:30}},audio:false});
+const end=s=>s?.getTracks().forEach(t=>t.stop());
+async function ultraWide(current){ // lens names are only readable once the camera is allowed
+  const side=facing==='user'?/front|前/i:/back|rear|后|後/i;
+  const all=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
+  return all.find(d=>d.kind==='videoinput'&&d.deviceId&&d.deviceId!==current&&side.test(d.label)&&/ultra.?wide|超广角|超廣角|超広角/i.test(d.label));
+}
+export let view='';
 async function open(){
-  stream?.getTracks().forEach(t=>t.stop());
-  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});
-  if(!wanted){s.getTracks().forEach(t=>t.stop());throw Error('已取消')}
+  end(stream);let s=await get({facingMode:facing});
+  const wide=await ultraWide(s.getVideoTracks()[0]?.getSettings?.().deviceId);
+  if(wide){end(s);s=await get({deviceId:{exact:wide.deviceId}}).catch(()=>get({facingMode:facing}))}
+  if(!wanted){end(s);throw Error('已取消')}
+  const t=s.getVideoTracks()[0],zoom=t?.getCapabilities?.().zoom;
+  if(zoom)await t.applyConstraints({advanced:[{zoom:zoom.min}]}).catch(()=>{});
+  view=(wide?'超广角':facing==='user'?'前置':'后置')+(zoom?` 变焦${zoom.min}`:'');
   stream=s;$('pip').classList.add('on');run++;result=null;lastVT=-1;
   vid.srcObject=stream;await vid.play();
   for(const el of [vid,cv])el.classList.toggle('mirror',facing==='user');
