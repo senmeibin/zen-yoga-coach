@@ -7,7 +7,7 @@ import {say} from './speech.js';
 
 export const DWELL=1.5,CROSS=2;
 const IDLE_OFF=180; // seconds without anyone in view before the camera is switched off
-const TARGETS='#recGo,.cl,.pz,#sumAgain,#sumHome,#menu button';
+const TARGETS='#recGo,.cl,.pz,#sumAgain,#sumHome,#menu button,#goProgress,#pgBack,#calPrev,#calNext';
 export const gesturesWanted=()=>cfg.gesture!==false;
 
 let hand=null,goal=null,pos=null,target=null,held=0,off=0,edge=0,blocked=null,fresh=false,screen='';
@@ -81,7 +81,7 @@ function loop(now){
   const R=detect(now,60);
   if(R){feed(R.L,R.w,R.h);drawSkeleton(R.L,R.w,R.h);if(R.L)lastDet=now;const s=R.L?1:now-lastDet<1500?seen:0;if(s!==seen){seen=s;status()}}
   if(now-lastDet>IDLE_OFF*1000){stopGestures();return}
-  moveCursor($($('summary').classList.contains('on')?'summary':'home'),dt,true);
+  moveCursor(document.querySelector('.scr.on'),dt,true);
 }
 export function initGestures(){
   $('gesture').checked=gesturesWanted();status();

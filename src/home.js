@@ -3,6 +3,7 @@ import {POSES,CLASSES,REST,pose} from './poses.js';
 import {Mannequin,fig3} from './mannequin.js';
 import {makeStage,frame} from './stage.js';
 import {CoachMotion} from './motion.js';
+import {monday,streaks} from './progress-data.js';
 
 let startClass=()=>{};
 export const THUMB={};let hero=null,heroCoach=null,heroMove=null,heroSeq=[],heroI=0,heroAt=0,heroLast=0;
@@ -19,10 +20,8 @@ function makeThumbs(){
 }
 export function renderHome(){
   const h=hist();
-  const days=new Set(h.map(r=>r.date));let st=0;const d=new Date();if(!days.has(today(d)))d.setDate(d.getDate()-1);
-  while(days.has(today(d))){st++;d.setDate(d.getDate()-1)}
-  const wk=new Date();wk.setDate(wk.getDate()-((wk.getDay()+6)%7));const wks=today(wk);
-  $('stStreak').textContent=st;
+  const wks=today(monday(new Date()));
+  $('stStreak').textContent=streaks(h).current;
   $('stWeek').textContent=Math.round(h.filter(r=>r.date>=wks).reduce((a,r)=>a+r.min,0));
   const l5=h.slice(-5);$('stAvg').textContent=l5.length?Math.round(l5.reduce((a,r)=>a+r.score,0)/l5.length):'–';
   const rec=CLASSES[h.length%3];$('recName').textContent=rec.name;$('recDesc').textContent=rec.desc;$('recGo').onclick=()=>startClass(rec);
@@ -32,7 +31,7 @@ export function renderHome(){
   const singles=Object.keys(POSES).flatMap(id=>POSES[id].sided?[[id,'l'],[id,'r']]:[[id,'']]);
   $('pzGrid').innerHTML=singles.map(([id,s],i)=>{const p=pose(id,s);return`<button class="pz" data-i="${i}"><img alt="" src="${THUMB[p.key]||''}">${esc(p.name)}</button>`}).join('');
   $('pzGrid').querySelectorAll('button').forEach(b=>{const [id,s]=singles[+b.dataset.i];b.onclick=()=>startClass({id:'single',name:pose(id,s).name,items:[[id,s,30]]})});
-  $('hist').innerHTML=h.length?h.slice(-8).reverse().map(r=>`<div><b>${esc(r.name)}</b><span>${esc(r.date)} · ${esc(r.min.toFixed(1))} 分钟 · ${esc(r.score)} 分</span></div>`).join(''):'<div><span>还没有练习记录，从上面的推荐开始吧</span></div>';
+  $('hist').innerHTML=h.length?h.slice(-3).reverse().map(r=>`<div><b>${esc(r.name)}</b><span>${esc(r.date)} · ${esc(r.min.toFixed(1))} 分钟 · ${esc(r.score)} 分</span></div>`).join(''):'<div><span>还没有练习记录，从上面的推荐开始吧</span></div>';
 }
 // the hero coach flows through the recommended class
 function heroLoop(now){

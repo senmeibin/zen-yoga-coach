@@ -8,6 +8,7 @@ import {makeStage,frame} from './stage.js';
 import {THUMB,renderHome} from './home.js';
 import {say} from './speech.js';
 import {music} from './sound.js';
+import {MAX_RECORDS} from './progress-data.js';
 import {loadMP,detect,drawSkeleton,cam,stopCam,flipCam,keepAwake} from './camera.js';
 import {gesturesWanted,crossProgress,feedHand,moveCursor,hideCursor,carryOn,stopGestures} from './gesture.js';
 import {applyTuning,debug} from './debug.js';
@@ -46,7 +47,7 @@ function beginItem(i,hint=''){
 }
 function finishItem(){
   const it=S.items[S.i];const score=S.n?Math.round(S.sum/S.n):Math.round(S.best*.8);
-  S.results.push({name:it.name,key:it.key,score});
+  S.results.push({name:it.name,key:it.key,score,held:Math.round(S.hold)});
   if(S.i+1<S.items.length)say(S.hold>=it.hold?'完成，休息一下':'我们进入下一个',true);
   nextItem();
 }
@@ -56,7 +57,9 @@ function endSession(){
   hideCursor();$('crossHint').classList.remove('on');if(gesturesWanted())carryOn();else stopCam();
   const min=(performance.now()-s.start)/60000,r=s.results;
   const avg=r.length?Math.round(r.reduce((a,x)=>a+x.score,0)/r.length):0,kcal=Math.round(3*cfg.weight*min/60);
-  if(r.length){const h=hist();h.push({date:today(),name:s.cls.name,min:+min.toFixed(1),score:avg,kcal});store.set('zc_hist',h.slice(-200))}
+  if(r.length){const h=hist();h.push({t:Date.now(),date:today(),name:s.cls.name,min:+min.toFixed(1),score:avg,kcal,poses:r.map(x=>({k:x.key,s:x.score,h:x.held}))});
+    if(!store.set('zc_hist',h.slice(-MAX_RECORDS)))alert('手机存储空间不足，这次练习没有保存');
+    navigator.storage?.persist?.().catch(()=>{})} // ask the browser not to clear the history on its own
   $('sumTitle').textContent=r.length?'练习完成':'练习已结束';$('sumSub').textContent=s.cls.name;
   $('sumScore').textContent=r.length?avg:'–';$('sumMin').textContent=min.toFixed(1);$('sumKcal').textContent=kcal;
   const stars=x=>x>=90?'★★★':x>=75?'★★☆':x>=60?'★☆☆':'☆☆☆';
