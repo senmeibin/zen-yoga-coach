@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef3ec">
 <title>静练 · 3D 体感瑜伽教练</title>
 <link rel="stylesheet" href="./src/styles.css">
 </head>
@@ -11,7 +12,8 @@
 <!-- ================= HOME ================= -->
 <div id="boot"><b>静练</b><p id="bootP">正在载入 3D 教练…</p><div id="bootBar"><div id="bootFill"></div></div></div>
 <div id="home" class="scr on">
-  <div class="brand"><h1>静练</h1><span>3D 体感瑜伽教练</span></div>
+  <div class="brand"><h1>静练</h1><span>3D 体感瑜伽教练</span><button class="sec" id="gBtn"></button></div>
+  <p id="gTip" role="status"></p>
   <div class="hero">
     <div class="txt"><small>今日推荐</small><h2 id="recName"></h2><p id="recDesc"></p><button id="recGo">开始今日练习</button></div>
     <canvas id="heroGL"></canvas>
@@ -32,6 +34,7 @@
     <label>体重 <input type="number" id="weight" min="30" max="200" step="1"> kg</label>
     <label><input type="checkbox" id="voice"> 语音提示</label>
     <label><input type="checkbox" id="lite"> 省电模式（旧手机卡顿时打开）</label>
+    <label><input type="checkbox" id="gesture"> 手势操作（首页和总结页也会用摄像头）</label>
     <label><input type="checkbox" id="debug"> 调试面板（调整评分阈值用）</label>
     <button class="sec" id="dbgExportHome" style="display:none">导出调试数据</button>
   </div>
@@ -42,16 +45,17 @@
 <div id="session" class="scr">
   <canvas id="gl"></canvas>
   <div class="lbl" id="lblCoach">教练</div><div class="lbl" id="lblYou" style="color:var(--mid)">你</div>
-  <div id="top"><div id="pName"></div><div id="pStep"></div><button class="sec" id="bSkip">跳过</button><button class="sec" id="bFlip">换镜头</button><button class="sec" id="bEnd">结束</button></div>
-  <div id="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" stroke="#ffffff22"/><circle id="ringFg" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div><b id="score">–</b><small>姿势评分</small></div></div>
+  <div id="top"><div id="pName"></div><div id="pStep"></div><button class="sec" id="bPause">暂停</button><button class="sec" id="bSkip">跳过</button><button class="sec" id="bFlip">换镜头</button><button class="sec" id="bEnd">结束</button></div>
+  <div id="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" stroke="#24382f1f"/><circle id="ringFg" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div><b id="score">–</b><small>姿势评分</small></div></div>
   <div id="breath">吸气</div>
-  <div id="pip"><video id="vid" playsinline muted></video><canvas id="cv"></canvas></div>
   <div id="bottom"><div id="msg"></div><div id="bar"><div id="fill"></div></div></div>
   <div id="debugPanel">
     <div class="dbgBar"><button class="sec" id="dbgMin">收起</button><label><input type="checkbox" id="dbgLock"> 锁定体式</label><button class="sec" id="dbgExport">导出</button><button class="sec" id="dbgReset">恢复默认</button></div>
     <div id="dbgInfo"></div>
     <div id="dbgRows"></div>
   </div>
+  <div id="crossHint"><i id="crossFill"></i><span>继续交叉双臂，打开菜单</span></div>
+  <div id="menu" role="dialog" aria-label="已暂停"><h2 id="menuT">已暂停</h2><div><button id="mGo">继续</button><button class="sec" id="mSkip">跳过这个体式</button><button class="sec" id="mEnd">结束练习</button></div><p id="menuP"></p></div>
   <div id="loading"><b id="ldT" style="font-size:22px">准备中…</b><p id="ldP"></p><button class="sec" id="ldBack" style="display:none">返回</button></div>
 </div>
 
@@ -67,6 +71,10 @@
   <div id="sumRows"></div>
   <div class="acts"><button id="sumAgain">再练一次</button><button class="sec" id="sumHome">回到首页</button></div>
 </div>
+
+<!-- camera preview and hand cursor, shared by all screens -->
+<div id="pip"><video id="vid" playsinline muted></video><canvas id="cv"></canvas></div>
+<div id="cursor" aria-hidden="true"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24"/><circle id="cursorFg" cx="28" cy="28" r="24" stroke-dasharray="151" stroke-dashoffset="151"/></svg><b id="cursorArrow"></b></div>
 
 <script type="module" src="./src/main.js"></script>
 </body>

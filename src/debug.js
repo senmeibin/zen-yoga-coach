@@ -72,7 +72,7 @@ export const debug={
     if(now-lastDraw<150)return;lastDraw=now;
     const vis=L?Math.min(...[0,11,12,23,24,25,26,27,28].map(i=>L[i].visibility??1)):0;
     const ht=L?Math.max(L[27].y,L[28].y)-L[0].y:0;
-    $('dbgInfo').textContent=`${{scan:'扫描',demo:'示范',follow:'跟练'}[phase]} · 识别 ${ms.toFixed(0)}ms / ${fps.toFixed(0)}fps · 可见度 ${vis.toFixed(2)} · 身高占比 ${ht.toFixed(2)} · 总分 ${res?res.score:'–'}`;
+    $('dbgInfo').textContent=`${{scan:'扫描',demo:'示范',follow:'跟练',pause:'暂停'}[phase]} · 识别 ${ms.toFixed(0)}ms / ${fps.toFixed(0)}fps · 可见度 ${vis.toFixed(2)} · 身高占比 ${ht.toFixed(2)} · 总分 ${res?res.score:'–'}`;
     rows.forEach((r,i)=>{const x=res?.parts[i];
       r.val.textContent=!x?'–':x.v==null?(x.sub?'✓':'✗'):num(x.c,x.v);
       r.sub.textContent=x?Math.round(x.sub*100):'–';r.sub.style.color=!x?'':x.sub>=1?'var(--ok)':x.sub>=.5?'var(--mid)':'var(--ng)'});

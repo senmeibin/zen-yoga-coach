@@ -10,7 +10,7 @@
     "prebuild": "npm run assets",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tools/pose-score-test.mjs"
+    "test": "node tools/pose-score-test.mjs && node tools/gesture-test.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.14",
