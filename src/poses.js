@@ -62,15 +62,15 @@ Object.assign(POSES,{
 },MORE);
 export const pose=(id,side)=>{const p=POSES[id];return{id,side,sided:p.sided,timed:p.timed,free:p.free,view:p.view,at:p.at||'stand',touch:p.touch,o:p.o,pts:p.pts?.(side),key:id+side,name:p.name+(p.sided?`（${sideWord(side)}）`:''),desc:p.desc(side),fig:p.fig(side),checks:p.checks(side)}};
 export const CLASSES=[
- {id:'wake',name:'晨间唤醒',desc:'舒展全身，唤醒脊柱 · 约 4 分钟',cover:['sidebend','l'],items:[['mountain','',30],['sidebend','l',20],['sidebend','r',20],['star','',20],['mountain','',20]]},
- {id:'balance',name:'平衡专注',desc:'单腿平衡，训练专注力 · 约 4 分钟',cover:['tree','l'],items:[['mountain','',20],['tree','l',30],['tree','r',30],['star','',20],['mountain','',20]]},
- {id:'legs',name:'下肢力量',desc:'站姿力量流，腿部和核心 · 约 6 分钟',cover:['warrior2','l'],items:[['star','',20],['warrior2','l',30],['warrior2','r',30],['goddess','',30],['triangle','l',25],['triangle','r',25],['mountain','',20]]},
- {id:'full',name:'完整站姿流',desc:'七个体式左右都练 · 约 9 分钟',cover:['triangle','r'],items:[['mountain','',30],['sidebend','l',20],['sidebend','r',20],['tree','l',30],['tree','r',30],['warrior2','l',30],['warrior2','r',30],['goddess','',30],['triangle','l',25],['triangle','r',25],['mountain','',30]]},
- {id:'sun',name:'拜日式',desc:'经典串联，从站立到下犬 · 约 5 分钟',cover:['downDog',''],items:[['mountain','',8],['forwardFold','',8],['halfFold','',8],['plank','',10],['chaturanga','',4],['upDog','',10],['downDog','',20],['lowLunge','l',12],['lowLunge','r',12],['forwardFold','',10],['mountain','',10]]},
- {id:'power',name:'力量进阶',desc:'侧身站姿，练腿部和背部 · 约 6 分钟',cover:['warrior1','l'],items:[['chair','',20],['warrior1','l',20],['warrior1','r',20],['crescent','l',20],['crescent','r',20],['pyramid','l',20],['pyramid','r',20],['garland','',20]]},
- {id:'balance2',name:'平衡进阶',desc:'单腿平衡，请靠近墙或椅子 · 约 6 分钟',cover:['dancer','l'],items:[['kneeLift','l',15],['kneeLift','r',15],['warrior3','l',12],['warrior3','r',12],['dancer','l',12],['dancer','r',12],['halfMoon','l',12],['halfMoon','r',12],['stand','',20]]},
- {id:'core',name:'核心稳定',desc:'支撑和腹部力量 · 约 5 分钟',cover:['sidePlank','l'],items:[['table','',15],['birdDog','l',15],['birdDog','r',15],['plank','',20],['forearmPlank','',20],['sidePlank','l',12],['sidePlank','r',12],['boat','',15],['child','',30]]},
- {id:'floor',name:'地面舒展',desc:'打开胸口和髋部 · 约 6 分钟',cover:['cobra',''],items:[['table','',15],['downDog','',20],['lowLunge','l',20],['lowLunge','r',20],['cobra','',15],['child','',30],['camel','',15],['bridge','',20],['savasana','',40]]},
- {id:'sleep',name:'睡前放松',desc:'坐着和躺着完成，安静缓慢 · 约 6 分钟',cover:['butterfly',''],items:[['vajra','',30],['child','',40],['butterfly','',40],['staff','',20],['seatedFold','',40],['legsUp','',40],['savasana','',60]]},
+ {id:'wake',name:'晨间唤醒',desc:'舒展全身，唤醒脊柱',cover:['sidebend','l'],items:[['mountain','',30],['sidebend','l',20],['sidebend','r',20],['star','',20],['mountain','',20]]},
+ {id:'balance',name:'平衡专注',desc:'单腿平衡，训练专注力',cover:['tree','l'],items:[['mountain','',20],['tree','l',30],['tree','r',30],['star','',20],['mountain','',20]]},
+ {id:'legs',name:'下肢力量',desc:'站姿力量流，腿部和核心',cover:['warrior2','l'],items:[['star','',20],['warrior2','l',30],['warrior2','r',30],['goddess','',30],['triangle','l',25],['triangle','r',25],['mountain','',20]]},
+ {id:'full',name:'完整站姿流',desc:'七个体式左右都练',cover:['triangle','r'],items:[['mountain','',30],['sidebend','l',20],['sidebend','r',20],['tree','l',30],['tree','r',30],['warrior2','l',30],['warrior2','r',30],['goddess','',30],['triangle','l',25],['triangle','r',25],['mountain','',30]]},
+ {id:'sun',name:'拜日式',desc:'经典串联，从站立到下犬',cover:['downDog',''],items:[['mountain','',8],['forwardFold','',8],['halfFold','',8],['plank','',10],['chaturanga','',4],['upDog','',10],['downDog','',20],['lowLunge','l',12],['lowLunge','r',12],['forwardFold','',10],['mountain','',10]]},
+ {id:'power',name:'力量进阶',desc:'侧身站姿，练腿部和背部',cover:['warrior1','l'],items:[['chair','',20],['warrior1','l',20],['warrior1','r',20],['crescent','l',20],['crescent','r',20],['pyramid','l',20],['pyramid','r',20],['garland','',20]]},
+ {id:'balance2',name:'平衡进阶',desc:'单腿平衡，请靠近墙或椅子',cover:['dancer','l'],items:[['kneeLift','l',15],['kneeLift','r',15],['warrior3','l',12],['warrior3','r',12],['dancer','l',12],['dancer','r',12],['halfMoon','l',12],['halfMoon','r',12],['stand','',20]]},
+ {id:'core',name:'核心稳定',desc:'支撑和腹部力量',cover:['sidePlank','l'],items:[['table','',15],['birdDog','l',15],['birdDog','r',15],['plank','',20],['forearmPlank','',20],['sidePlank','l',12],['sidePlank','r',12],['boat','',15],['child','',30]]},
+ {id:'floor',name:'地面舒展',desc:'打开胸口和髋部',cover:['cobra',''],items:[['table','',15],['downDog','',20],['lowLunge','l',20],['lowLunge','r',20],['cobra','',15],['child','',30],['camel','',15],['bridge','',20],['savasana','',40]]},
+ {id:'sleep',name:'睡前放松',desc:'坐着和躺着完成，安静缓慢',cover:['butterfly',''],items:[['vajra','',30],['child','',40],['butterfly','',40],['staff','',20],['seatedFold','',40],['legsUp','',40],['savasana','',60]]},
 ];
 export const REST=F({});

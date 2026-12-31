@@ -1,7 +1,8 @@
 // "My progress": calendar, trends, scores per pose, and backup.
-import {$,esc,store,hist,show} from './util.js';
+import {$,esc,store,hist} from './util.js';
+import {back,go,page} from './nav.js';
 import {POSES,pose} from './poses.js';
-import {THUMB,renderHome} from './home.js';
+import {THUMB} from './home.js';
 import {byDay,day,merge,monday,poseStats,streaks,weekly} from './progress-data.js';
 
 const KEYS=Object.keys(POSES).flatMap(id=>POSES[id].sided?[[id,'l'],[id,'r']]:[[id,'']]);
@@ -58,10 +59,8 @@ export function renderProgress(){
   $('poseTodo').textContent=todo?`还有 ${todo} 个体式没练过，去首页挑一个试试`:'所有体式都练过了，真棒';
   $('poseList').innerHTML=done.map(([id,s])=>{const p=pose(id,s),x=ps[p.key];return`<div class="${x?'':'none'}"><img alt="" src="${THUMB[p.key]||''}"><b>${esc(p.name)}<small>${x?`练过 ${x.count} 次`:'还没有得分记录'}</small></b>${x?spark(x.scores)||'<i></i>':'<i></i>'}<span>${x?`<b>${x.last}</b> 分<small>最好 ${x.best}</small>`:'–'}</span></div>`}).join('');
 }
-export function openProgress(){month=new Date();picked=day();show('progress');renderProgress();history.pushState({page:'progress'},'')}
 export function initProgress(){
-  $('goProgress').onclick=openProgress;$('pgBack').onclick=()=>history.back();
-  addEventListener('popstate',()=>{if($('progress').classList.contains('on')){renderHome();show('home')}});
+  page('progress',()=>{month=new Date();picked=day();renderProgress();return'progress'});$('goProgress').onclick=()=>go('progress');$('pgBack').onclick=back;
   const step=n=>{month=new Date(month.getFullYear(),month.getMonth()+n,1);calendar(hist())};
   $('calPrev').onclick=()=>step(-1);$('calNext').onclick=()=>step(1);
   $('bkSave').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'zen-yoga-coach',version:1,saved:new Date().toISOString(),hist:hist()})],{type:'application/json'}));

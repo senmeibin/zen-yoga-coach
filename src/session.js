@@ -6,7 +6,9 @@ import {V,Mannequin,fig3,worldP} from './mannequin.js';
 import {AvatarSmoother} from './motion.js';
 import {Coach,freePose,ground,restPose,still} from './coach.js';
 import {makeStage,frame} from './stage.js';
-import {THUMB,renderHome} from './home.js';
+import {THUMB} from './home.js';
+import {steps,readTime} from './library.js';
+import {goHome,initNav,redraw} from './nav.js';
 import {say} from './speech.js';
 import {music} from './sound.js';
 import {MAX_RECORDS} from './progress-data.js';
@@ -35,7 +37,7 @@ export async function startClass(cls){
     await keepAwake();
   }catch(e){$('ldT').textContent='启动失败';$('ldP').textContent=(e.message||e)+'。请允许摄像头权限，并用 https 网址打开本页。';$('ldBack').style.display='inline-flex';return}
   $('loading').style.display='none';
-  S={cls,items:cls.items.map(([id,s,h])=>({...applyTuning(pose(id,s)),hold:h})),i:0,phase:'scan',t0:performance.now(),scanT:0,results:[],start:performance.now(),avatar:new AvatarSmoother(),lastDet:0,score:0,snap:true,paused:null,lost:0};move.go(restPose());you.fade(0,9);
+  S={cls,items:cls.items.map(([id,s,h],i)=>({...applyTuning(pose(id,s)),hold:h,teach:cls.teach&&cls.items.findIndex(x=>x[0]===id)===i})),i:0,phase:'scan',t0:performance.now(),scanT:0,results:[],start:performance.now(),avatar:new AvatarSmoother(),lastDet:0,score:0,snap:true,paused:null,lost:0};move.go(restPose());you.fade(0,9);
   music.start();setHud('身体扫描','','–');say('请站到画面中央，双手自然下垂，让全身进入画面',true);
   if(!running){running=true;requestAnimationFrame(loop)}
 }
@@ -44,7 +46,8 @@ function setRing(v,col){const f=$('ringFg');f.style.strokeDashoffset=213.6*(1-v/
 function beginItem(i,hint=''){
   const now=performance.now();S.i=i;S.phase='demo';S.t0=now;S.hold=0;S.sum=0;S.n=0;S.best=0;S.reached=false;
   const it=S.items[i];setHud(it.name,`${i+1} / ${S.items.length}`,'–');S.demo=Math.max(7,move.go(it)+3.6);
-  msg('看教练示范','var(--ink)');say(hint+it.name+'。'+it.desc,true);
+  S.lesson=it.teach?{list:steps(it),i:0,t0:now}:null;
+  msg('看教练示范','var(--ink)');say(hint+(it.teach?'下面学习':'')+it.name+'。'+it.desc,true);
 }
 function finishItem(){
   const it=S.items[S.i];const score=S.n?Math.round(S.sum/S.n):Math.round(S.best*.8);
@@ -67,7 +70,7 @@ function endSession(){
   $('sumRows').innerHTML=r.map(x=>`<div><img alt="" src="${THUMB[x.key]||''}"><b>${esc(x.name)}</b><span class="stars">${x.score==null?'':stars(x.score)}</span><span>${x.score==null?'已完成':esc(x.score)+' 分'}</span></div>`).join('')||'<div><span></span><span>这次没有完成任何体式</span></div>';
   $('sumAgain').onclick=()=>startClass(s.cls);
   if(r.length)say(avg==null?'练习完成，辛苦了':`练习完成，平均${avg}分，辛苦了`,true);
-  renderHome();show('summary');
+  show('summary');
 }
 // a phone standing upright sees much more height from the same spot
 const TURN=()=>W>H?'；退不开就把手机竖着放':'';
@@ -79,7 +82,7 @@ function pause(why,since){
   say(away?'已暂停，回到画面中会自动继续':'已暂停',true);
 }
 function unpause(now){
-  const d=now-S.paused.since;S.t0+=d;S.start+=d;S.paused=null;S.lost=0;music.soften(false);hideCursor();$('menu').classList.remove('on');
+  const d=now-S.paused.since;S.t0+=d;S.start+=d;if(S.lesson)S.lesson.t0+=d;S.paused=null;S.lost=0;music.soften(false);hideCursor();$('menu').classList.remove('on');
 }
 const msg=(t,c)=>{$('msg').textContent=t;$('msg').style.color=c};
 const C_OK=new THREE.Color('#4fae86'),C_MID=new THREE.Color('#e0a63e'),C_NG=new THREE.Color('#e07a56'),C_IDLE=new THREE.Color('#e9b27a');
@@ -128,8 +131,11 @@ function loop(now){
       else if(newFrame){S.scanT+=det;msg(`正在扫描身体… ${Math.min(100,Math.round(S.scanT/3*100))}%`,'var(--ok)');$('fill').style.width=Math.min(100,S.scanT/3*100)+'%';
         if(S.scanT>=3){say('扫描完成',true);beginItem(0,gesturesWanted()?'想暂停时，双臂在胸前交叉两秒。':'')}}}
   }else if(S.phase==='demo'){
-    mode='coach';const t=(now-S.t0)/1000;az=Math.sin(t/S.demo*Math.PI*2)*.5;
-    msg(t<S.demo-2.5?S.items[S.i].desc:`准备，${Math.ceil(S.demo-t)}`,'var(--ink)');
+    if(S.lesson){ // one point at a time: move on when it has been read out, then count down
+      const l=S.lesson,u=(now-l.t0)/1000,need=readTime(l.list[l.i])+(l.i?0:1.5),talking=cfg.voice&&window.speechSynthesis?.speaking;S.demo=(now-S.t0)/1000+99;
+      if(u>need*1.45||(u>need*(cfg.voice?.7:1)&&!talking)){if(++l.i<l.list.length){l.t0=now;say(l.list[l.i],true)}else{S.lesson=null;S.t0=now-7000;S.demo=10.2}}}
+    mode='coach';const t=(now-S.t0)/1000;az=S.lesson?Math.sin(t/4.5)*.5:Math.sin(t/S.demo*Math.PI*2)*.5;
+    msg(S.lesson?S.lesson.list[S.lesson.i]:t<S.demo-3.2?S.items[S.i].desc:`准备，${Math.ceil(S.demo-t)}`,'var(--ink)');
     if(t>=S.demo){S.phase='follow';S.t0=now;say(cur.timed?'开始，跟着教练放松，这个动作不打分':'开始，跟着教练做',true)}
   }else if(S.phase==='follow'&&cur.timed){
     S.hold+=dt;const left=Math.max(0,Math.ceil(cur.hold-S.hold));msg(`跟着呼吸放松 · 还剩 ${left} 秒`,'var(--ok)');$('score').textContent='–';
@@ -183,6 +189,7 @@ $('mEnd').onclick=()=>endSession();
 $('bSkip').onclick=()=>{if(!S)return;if(S.phase==='scan')beginItem(0);else if(S.phase==='demo'){S.phase='follow';S.t0=performance.now()}else finishItem()};
 $('bEnd').onclick=()=>endSession();
 $('bFlip').onclick=async()=>{try{await flipCam()}catch(e){}};
-$('ldBack').onclick=()=>{S=null;stopGestures();show('home')};
-$('sumHome').onclick=()=>show('home');
+$('ldBack').onclick=()=>{S=null;stopGestures();redraw()};
+$('sumHome').onclick=goHome;
+initNav(()=>{if(S)pause('menu',performance.now());else $('ldBack').click()});
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&S)await keepAwake()});

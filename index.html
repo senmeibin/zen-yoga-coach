@@ -23,17 +23,31 @@
     <div class="stat"><b id="stWeek">0</b><span>本周分钟</span></div>
     <div class="stat"><b id="stAvg">–</b><span>近 5 次平均分</span></div>
   </div>
-  <button class="sec" id="goProgress">查看我的进度</button>
-  <h3>课程</h3>
-  <div class="cls" id="clsList"></div>
-  <h3>单个体式练习</h3>
-  <div id="pzGrid"></div>
-  <h3>最近练习</h3>
-  <div class="hist" id="hist"></div>
-  <h3>设置</h3>
+  <div class="duo"><button class="sec" id="goProgress">我的进度</button><button class="sec" id="goSettings">设置</button></div>
+  <h3>学和练</h3>
+  <div class="grid two" id="tiles"></div>
+  <h3>按种类选动作</h3>
+  <div class="grid two" id="kinds"></div>
+  <p class="tip">有伤病、高血压、眩晕或怀孕时，请先咨询医生。任何动作出现疼痛就停下来；平衡动作旁边请备好墙或椅子。</p>
+</div>
+
+<!-- ================= LIST, DETAIL, SETTINGS ================= -->
+<div id="list" class="scr pg">
+  <div class="brand"><button class="sec goBack">返回</button><h1 id="lsT"></h1></div><p class="lead" id="lsD"></p>
+  <div id="lsBody"></div>
+</div>
+<div id="detail" class="scr pg">
+  <div class="brand"><button class="sec goBack">返回</button><h1 id="dtT"></h1></div>
+  <div id="dtTop"><div id="dtPic"></div><div><p id="dtMeta"></p><p id="dtD"></p><div id="dtGo"></div></div></div>
+  <ul id="dtTips"></ul>
+  <h3 id="dtH"></h3><div class="grid" id="dtBody"></div>
+</div>
+<div id="settings" class="scr pg">
+  <div class="brand"><button class="sec goBack">返回</button><h1>设置</h1></div>
   <div class="set">
     <label>体重 <input type="number" id="weight" min="30" max="200" step="1"> kg</label>
     <label><input type="checkbox" id="voice"> 语音提示</label>
+    <label>声音 <select id="voiceName"></select></label><button class="sec" id="voiceTry">试听</button>
     <label><input type="checkbox" id="music"> 练习音乐</label>
     <label>音量 <input type="range" id="vol" min="5" max="100" step="5"></label>
     <label><input type="checkbox" id="lite"> 省电模式（旧手机卡顿时打开）</label>
@@ -41,7 +55,7 @@
     <label><input type="checkbox" id="debug"> 调试面板（调整评分阈值用）</label>
     <button class="sec" id="dbgExportHome" style="display:none">导出调试数据</button>
   </div>
-  <p class="tip">有伤病、高血压、眩晕或怀孕时，请先咨询医生。任何动作出现疼痛就停下来；平衡动作旁边请备好墙或椅子。</p>
+  <p class="tip" id="voiceTip"></p>
   <p class="tip">体重只用于估算消耗热量。所有数据只保存在这台手机的浏览器里，可以在“我的进度”里导出备份。</p>
 </div>
 
