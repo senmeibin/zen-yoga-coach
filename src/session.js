@@ -4,7 +4,7 @@ import {pose,REST} from './poses.js';
 import {body,evaluate} from './scoring.js';
 import {V,Mannequin,fig3,worldP} from './mannequin.js';
 import {AvatarSmoother} from './motion.js';
-import {Coach,freePose,ground,restPose} from './coach.js';
+import {Coach,freePose,ground,restPose,still} from './coach.js';
 import {makeStage,frame} from './stage.js';
 import {THUMB,renderHome} from './home.js';
 import {say} from './speech.js';
@@ -109,12 +109,13 @@ function loop(now){
   if(newFrame){feedHand(L,W,H);
     if(!S.paused){const p=crossProgress(L,W,H,det);$('crossHint').classList.toggle('on',p>.15&&p<1);$('crossFill').style.transform=`scaleX(${p})`;if(p===1)pause('menu',now)}}
   // leaving the picture while following along pauses the class
-  if(S.phase==='follow'&&!S.paused&&newFrame&&!cur.timed){if(visible)S.lost=0;else{S.lost||=now;if(now-S.lost>2500)pause('away',S.lost)}}
+  if(S.phase==='follow'&&!S.paused&&newFrame&&!cur.timed){// bending or on the floor the body is easily half hidden: only pause when nobody is there at all
+    if(visible||(free&&L))S.lost=0;else{S.lost||=now;if(now-S.lost>(free?6000:2500))pause('away',S.lost)}}
 
   if(S.paused){
     if(S.phase==='scan')mode='you';
     if(S.paused.why==='menu'){if(gesturesWanted())moveCursor($('menu'),dt,false)}
-    else if(newFrame){S.paused.back=visible?S.paused.back+det:0;if(S.paused.back>1){unpause(now);say('欢迎回来，继续',true)}}
+    else if(newFrame){S.paused.back=(visible||(free&&L))?S.paused.back+det:0;if(S.paused.back>1){unpause(now);say('欢迎回来，继续',true)}}
     if(!S)return; // the menu may have ended the class
   }else if(S.phase==='scan'){
     mode='you';
@@ -131,12 +132,12 @@ function loop(now){
     msg(t<S.demo-2.5?S.items[S.i].desc:`准备，${Math.ceil(S.demo-t)}`,'var(--ink)');
     if(t>=S.demo){S.phase='follow';S.t0=now;say(cur.timed?'开始，跟着教练放松，这个动作不打分':'开始，跟着教练做',true)}
   }else if(S.phase==='follow'&&cur.timed){
-    mode='coach';S.hold+=dt;const left=Math.max(0,Math.ceil(cur.hold-S.hold));msg(`跟着呼吸放松 · 还剩 ${left} 秒`,'var(--ok)');$('score').textContent='–';
+    S.hold+=dt;const left=Math.max(0,Math.ceil(cur.hold-S.hold));msg(`跟着呼吸放松 · 还剩 ${left} 秒`,'var(--ok)');$('score').textContent='–';
     const b=$('breath'),ph=(S.hold%8)<4;b.classList.add('on');b.textContent=ph?'吸气':'呼气';b.style.transform=`scale(${ph?1.3:1})`;$('fill').style.width=Math.min(100,S.hold/cur.hold*100)+'%';
     if(!debug.locked()&&S.hold>=cur.hold)finishItem();
   }else if(S.phase==='follow'&&newFrame){
     const it=S.items[S.i],t=(now-S.t0)/1000;
-    if(!visible){msg('请让全身进入画面','var(--ng)');say('请让全身进入画面');$('breath').classList.remove('on')}
+    if(!visible){const m=free?(L?'看不太清，请调整一下位置或角度':'正在重新找你，请保持动作'):'请让全身进入画面';msg(m,'var(--ng)');if(!free||now-S.lost>3000)say(m);$('breath').classList.remove('on')}
     else{
       const {score,hint}=evaluate(body(L,W,H),it.checks);S.best=Math.max(S.best,score);S.score=score;
       const col=score>=75?'var(--ok)':score>=50?'var(--mid)':'var(--ng)';$('score').textContent=score;setRing(score,col);
@@ -157,8 +158,12 @@ function loop(now){
   const wide=free&&(cur.view==='side'||floor)||cur?.id==='sidePlank',low=document.body.classList.toggle('low',wide&&S.phase!=='scan'),gap=S.gap=damp(S.gap??.82,wide?1.08:narrow?.55:.82,2,dt),holding=$('breath').classList.contains('on');
   move.base.x=-gap;you.root.position.x=gap;stage.pads[0].position.x=-gap;stage.pads[1].position.x=gap;for(const p of stage.pads)p.rotation.z=damp(p.rotation.z,wide?Math.PI/2:0,2.5,dt);
   move.update(dt,holding?((S.hold%8)<4?1:0):null);
-  const P=S.avatar.update(dt);if(P){if(free){you.root.position.y=0;freePose(you,P);you.root.position.set(gap,0,0);ground(you)}else you.pose(P,dt);you.tint(S.phase==='follow'&&visible?(S.score>=75?C_OK:S.score>=50?C_MID:C_NG):C_IDLE,dt)}
-  you.fade(P&&mode!=='coach'?.86:0,dt);
+  // folded up in a resting pose the joints cannot be made out: show the coach's shape in place of a wrong guess
+  const guide=!!cur?.timed&&S.phase==='follow';if(guide&&newFrame)S.sure=damp(S.sure??0,L&&evaluate(body(L,W,H),cur.checks).score>=70?1:0,3,Math.max(det,.03));
+  const P=S.avatar.update(dt);S.outline=guide&&!(P&&S.sure>.5);
+  if(S.outline){you.root.position.set(0,0,0);still(you,cur);you.root.position.x+=gap;you.tint(C_IDLE,dt)}
+  else if(P){if(free){you.root.position.y=0;freePose(you,P);you.root.position.set(gap,0,0);ground(you)}else you.pose(P,dt);you.tint(S.phase==='follow'&&visible?(S.score>=75?C_OK:S.score>=50?C_MID:C_NG):C_IDLE,dt)}
+  you.fade(S.outline?.5:P&&mode!=='coach'?.86:0,dt);$('lblYou').textContent=S.outline?'你（示意）':'你';
   coach.ring.position.x=-gap;you.ring.position.x=gap;
   const h=S.vh=damp(S.vh??2.15,floor?(cur.at==='four'||cur.at==='kneel'?1.75:1.45):2.15,2,dt),cy=h*.43;
   const w=mode==='both'?(wide?4.1:narrow?2.8:3.7):wide?2.3:2.1,cx=mode==='coach'?-gap:mode==='you'?gap:0;

@@ -1,5 +1,6 @@
 import {asset} from './assets.js';
 import {$,cfg} from './util.js';
+import {OPTIONS,PoseTracker} from './pose-tracker.js';
 
 export const vid=$('vid'),cv=$('cv'),ctx=cv.getContext('2d');
 let worker=null,lm=null,stream=null,facing='user',wake=null;
@@ -16,7 +17,7 @@ function startWorker(){
 }
 async function startMain(){ // for browsers without OffscreenCanvas WebGL in workers
   const MP=await import('@mediapipe/tasks-vision');
-  lm=await MP.PoseLandmarker.createFromOptions(await MP.FilesetResolver.forVisionTasks(wasm),{baseOptions:{modelAssetPath:task,delegate:'GPU'},runningMode:'VIDEO',numPoses:1});
+  lm=await MP.PoseLandmarker.createFromOptions(await MP.FilesetResolver.forVisionTasks(wasm),OPTIONS(task));lm=new PoseTracker(lm);
 }
 let failures=0;
 function onResult({data:d}){
@@ -34,7 +35,7 @@ let lastSent=0;
 export function detect(now,gap=0){ // gap: minimum ms between detections, to save power
   if(!busy&&now-lastSent>=gap&&vid.readyState>=2&&vid.videoWidth&&vid.currentTime!==lastVT){lastVT=vid.currentTime;lastSent=now;sentShot=shotAt||now;
     if(worker){busy=true;const id=run;createImageBitmap(vid).then(f=>{if(worker)worker.postMessage({id,frame:f,time:now},[f]);else f.close()}).catch(()=>{busy=false})}
-    else if(lm){const t=performance.now(),r=lm.detectForVideo(vid,now);result={L:r.landmarks?.[0]||null,WL:r.worldLandmarks?.[0]||null,w:vid.videoWidth,h:vid.videoHeight,ms:performance.now()-t,t:sentShot}}
+    else if(lm){const t=performance.now(),r=lm.detect(vid,vid.videoWidth,vid.videoHeight,now);result={...r,w:vid.videoWidth,h:vid.videoHeight,ms:performance.now()-t,t:sentShot}}
   }
   const r=result;result=null;return r;
 }
