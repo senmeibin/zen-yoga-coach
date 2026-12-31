@@ -12,8 +12,8 @@ export function evaluate(g,checks){
   let tot=0,wt=0,worst=null,wv=2;const parts=[];
   for(const c of checks){let sub,hint,v;
     if(c.b){sub=c.b(g)?1:0;hint=c.hint}
-    else if(c.op){v=g[c.m];sub=(c.op==='>'?v>c.t:v<c.t)?1:0;hint=c.hint}
-    else{v=g[c.m];const d=v-c.t,ex=Math.max(0,Math.abs(d)-c.tol);sub=Math.max(0,1-ex/30);hint=d<0?c.lo:(c.hi||c.lo)}
+    else if(c.op){v=g[c.m];sub=Math.max(0,1-Math.max(0,c.op==='>'?c.t-v:v-c.t)/c.ramp);hint=c.hint}
+    else{v=g[c.m];const d=v-c.t,ex=Math.max(0,Math.abs(d)-c.tol);sub=Math.max(0,1-ex/c.fall);hint=d<0?c.lo:(c.hi||c.lo)}
     parts.push({c,v,sub});
     tot+=sub*c.w;wt+=c.w;if(sub<1&&sub<wv&&hint){wv=sub;worst=hint}}
   return{score:Math.round(tot/wt*100),hint:worst,parts};
