@@ -1,0 +1,22 @@
+{
+  "name": "zen-yoga-coach",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "assets": "node tools/copy-wasm.mjs",
+    "predev": "npm run assets",
+    "dev": "vite",
+    "prebuild": "npm run assets",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node tools/pose-score-test.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.14",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}

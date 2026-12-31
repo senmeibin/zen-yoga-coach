@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>静练 · 3D 体感瑜伽教练</title>
+<link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+
+<!-- ================= HOME ================= -->
+<div id="boot"><b>静练</b><p id="bootP">正在载入 3D 教练…</p><div id="bootBar"><div id="bootFill"></div></div></div>
+<div id="home" class="scr on">
+  <div class="brand"><h1>静练</h1><span>3D 体感瑜伽教练</span></div>
+  <div class="hero">
+    <div class="txt"><small>今日推荐</small><h2 id="recName"></h2><p id="recDesc"></p><button id="recGo">开始今日练习</button></div>
+    <canvas id="heroGL"></canvas>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stStreak">0</b><span>连续练习天数</span></div>
+    <div class="stat"><b id="stWeek">0</b><span>本周分钟</span></div>
+    <div class="stat"><b id="stAvg">–</b><span>近 5 次平均分</span></div>
+  </div>
+  <h3>课程</h3>
+  <div class="cls" id="clsList"></div>
+  <h3>单个体式练习</h3>
+  <div class="grid" id="pzGrid"></div>
+  <h3>练习记录</h3>
+  <div class="hist" id="hist"></div>
+  <h3>设置</h3>
+  <div class="set">
+    <label>体重 <input type="number" id="weight" min="30" max="200" step="1"> kg</label>
+    <label><input type="checkbox" id="voice"> 语音提示</label>
+    <label><input type="checkbox" id="lite"> 省电模式（旧手机卡顿时打开）</label>
+    <label><input type="checkbox" id="debug"> 调试面板（调整评分阈值用）</label>
+    <button class="sec" id="dbgExportHome" style="display:none">导出调试数据</button>
+  </div>
+  <p class="tip">体重只用于估算消耗热量。所有数据只保存在这台手机的浏览器里。</p>
+</div>
+
+<!-- ================= SESSION ================= -->
+<div id="session" class="scr">
+  <canvas id="gl"></canvas>
+  <div class="lbl" id="lblCoach">教练</div><div class="lbl" id="lblYou" style="color:var(--mid)">你</div>
+  <div id="top"><div id="pName"></div><div id="pStep"></div><button class="sec" id="bSkip">跳过</button><button class="sec" id="bFlip">换镜头</button><button class="sec" id="bEnd">结束</button></div>
+  <div id="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" stroke="#ffffff22"/><circle id="ringFg" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div><b id="score">–</b><small>姿势评分</small></div></div>
+  <div id="breath">吸气</div>
+  <div id="pip"><video id="vid" playsinline muted></video><canvas id="cv"></canvas></div>
+  <div id="bottom"><div id="msg"></div><div id="bar"><div id="fill"></div></div></div>
+  <div id="debugPanel">
+    <div class="dbgBar"><button class="sec" id="dbgMin">收起</button><label><input type="checkbox" id="dbgLock"> 锁定体式</label><button class="sec" id="dbgExport">导出</button><button class="sec" id="dbgReset">恢复默认</button></div>
+    <div id="dbgInfo"></div>
+    <div id="dbgRows"></div>
+  </div>
+  <div id="loading"><b id="ldT" style="font-size:22px">准备中…</b><p id="ldP"></p><button class="sec" id="ldBack" style="display:none">返回</button></div>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<div id="summary" class="scr">
+  <h1 id="sumTitle">练习完成</h1>
+  <p id="sumSub" style="color:var(--mut)"></p>
+  <div id="sumBig">
+    <div class="stat"><b id="sumScore">–</b><span>平均分</span></div>
+    <div class="stat"><b id="sumMin">0</b><span>分钟</span></div>
+    <div class="stat"><b id="sumKcal">0</b><span>约消耗千卡</span></div>
+  </div>
+  <div id="sumRows"></div>
+  <div class="acts"><button id="sumAgain">再练一次</button><button class="sec" id="sumHome">回到首页</button></div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
