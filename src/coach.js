@@ -15,7 +15,7 @@ const TOUCH={w:'Hand',e:'ForeArm',s:'Arm',h:'UpLeg',k:'Leg',a:'Foot',t:'ToeBase'
 const MOVED=['Hips','Spine','Spine2','Neck',...['Left','Right'].flatMap(S=>['Arm','ForeArm','Hand','HandThumb1','UpLeg','Leg','Foot'].map(x=>S+x))];
 
 // Set the skeleton to 3D points (person's left drives the model's right, like a mirror). The feet and hands follow `o`.
-export function freePose(m,P,o={}){
+export function freePose(m,P,o={},meet=o.palms?1:0){
   const b=m.b,root=m.root;m.reset();root.position.set(0,0,0);const turn=root.quaternion.clone();root.quaternion.identity();root.updateMatrixWorld(true);
   const mid=(p,q)=>V().addVectors(p,q).multiplyScalar(.5),hip=mid(P.lh,P.rh),neck=mid(P.ls,P.rs),spine=V().subVectors(neck,hip).normalize();
   // pelvis: sideways axis from the hips, tilt shared between the trunk and the thighs
@@ -39,7 +39,7 @@ export function freePose(m,P,o={}){
     m.contact.roll(b[S+'UpLeg'],th,m.contact.angle(now,cap,th));
     m.aimWorld(b[S+'Leg'],b[S+'Foot'],sh);
     // feet
-    const f=o['foot'+s]??o.foot??'flat',slope=-m.contact.toe[s].y,flat=Math.sqrt(1-slope*slope),front=V(fwd.x,0,fwd.z);if(front.lengthSq()<.05)front.copy(o.ahead||V(0,0,1));front.normalize();
+    const f=o['foot'+s]??o.foot??'flat',slope=-m.contact.toe[s].y,flat=Math.sqrt(1-slope*slope),front=V(fwd.x,0,fwd.z);if(front.lengthSq()<.05||o.supine)front.copy(o.ahead||V(0,0,1));front.normalize(); // with the hips up in a bridge the belly faces the head, the feet still point away from it
     const across2=V().crossVectors(V(0,1,0),front).multiplyScalar(OUT[s]);let toes=null,sole=null;
     if(P[s+'t'])toes=d('t','a').normalize();
     else if(f==='flat'){toes=front.clone().addScaledVector(across2,o.wide?.7:.18);sole=V(0,-1,0)}
@@ -57,6 +57,9 @@ export function freePose(m,P,o={}){
       m.aimWorld(hand,b[S+'HandMiddle1'],fd);const palm=()=>m.contact.palm[s].clone().applyQuaternion(hand.getWorldQuaternion(Q()));m.contact.roll(hand,fd.normalize(),m.contact.angle(palm(),V(0,-1,0),fd));
       const t1=b[S+'HandThumb1'],t4=b[S+'HandThumb4'],td=V().subVectors(t4.getWorldPosition(V()),t1.getWorldPosition(V()));td.y=0;m.aimWorld(t1,t4,td)}} // thumbs on the floor, not through it
   }
+  if(meet>0){ // palms together, faded in from the arms as they are
+    const bones=['l','r'].flatMap(s=>['Arm','ForeArm','Hand','HandThumb1'].map(n=>b[SIDE[s]+n])),was=bones.map(x=>x.quaternion.clone());
+    m.contact.off=null;m.contact.arms(1);m.contact.off=null;bones.forEach((x,i)=>x.quaternion.slerpQuaternions(was[i],x.quaternion.clone(),meet))}
   root.quaternion.copy(turn);root.updateMatrixWorld(true);
 }
 // rest the lowest part of the body on the floor
@@ -75,8 +78,8 @@ function solve(m,p){
     o.ahead=p.view==='side'?V(p.side==='r'?1:-1,0,0):V(0,0,1);
     const set=a=>{const P={};for(const k in src)P[k]=src[k].clone().applyAxisAngle(axis,a);freePose(m,P,o);m.root.updateMatrixWorld(true)};
     let a=0;set(0);
-    if(p.touch){ // tip the whole body until both supports are level
-      const low=x=>Math.min(...['Left','Right'].map(S=>m.b[S+TOUCH[x]].getWorldPosition(V()).y-SKIN[S+TOUCH[x]])),gap=t=>{set(t);return low(p.touch[0])-low(p.touch[1])};
+    if(p.touch){ // tip the whole body until both supports are level (the first one `above` the other, when something thicker lies under it)
+      const low=x=>Math.min(...['Left','Right'].map(S=>m.b[S+TOUCH[x]].getWorldPosition(V()).y-SKIN[S+TOUCH[x]])),gap=t=>{set(t);return low(p.touch[0])-low(p.touch[1])-(o.above||0)};
       let x0=0,g0=gap(0),x1=.08,g1=gap(x1);for(let i=0;i<9&&Math.abs(g1)>.0015&&Math.abs(g1-g0)>1e-6;i++){const x=clamp(x1-g1*(x1-x0)/(g1-g0),-.9,.9);x0=x1;g0=g1;x1=x;g1=gap(x)}a=x1;set(a)}
     if(o.plant!=null){ // bend the arms so the palms reach the floor, `plant` ahead of the shoulders
       ground(m,/Hand|Fore/);const un=v=>v.applyAxisAngle(axis,-a);

@@ -5,7 +5,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),{clamp,lerp,smoothstep}=THREE.Ma
 const Q=()=>new THREE.Quaternion(),UP=V(0,1,0);
 const SIDE={l:'Right',r:'Left'},OUT={l:-1,r:1}; // the person's left drives the model's right (mirror)
 
-const PALMS=.066; // distance between the wrists when the palms touch
+const PALMS=.06; // distance between the wrists when the palms touch
 
 // closest points of segments ab and cd → parameters s,t
 function closest(a,b,c,d){
@@ -80,6 +80,20 @@ export class Contact{
     for(const x of this.buns){const c=x.clone().applyMatrix4(b.Head.matrixWorld);solid.push({a:c,b:c.clone().addScaledVector(spine,.01),r:.055,arm:true})}
     for(const S of ['Left','Right']){const h=at(S+'UpLeg'),k=at(S+'Leg'),a=at(S+'Foot');const side=Math.sign(h.clone().sub(hips).dot(lat));solid.push({a:h,b:k,r:.095,round:true,side},{a:k,b:a,r:.085,round:true,side,shin:true})}
     const fix=(p,i)=>{for(const [x,y,l] of [['s','e',i.u],['e','w',i.f],['w','t',i.h]]){const d=p[y].clone().sub(p[x]);if(d.lengthSq()<1e-9)d.copy(fwd);p[y].copy(p[x]).addScaledVector(d.normalize(),l)}};
+    if(meet>0){ // joined hands: bring both wrists to one place, bending the elbows as needed
+      const mid=mix(P.l.w,P.r.w,.5),pull=V(),dir=P.l.w.clone().sub(P.l.e).add(P.r.w).sub(P.r.e);dir.addScaledVector(lat,-dir.dot(lat)).normalize();
+      // the head and the top knot move the pair out together, they must not wedge the hands apart
+      const clear=()=>{for(const o of solid)if(o.arm)for(const k of [-.03,.06,.15]){const c=mid.clone().addScaledVector(dir,k),[s]=closest(o.a,o.b,c,c.clone().addScaledVector(dir,.001)),d=c.sub(mix(o.a,o.b,s));d.addScaledVector(lat,-d.dot(lat));const l=d.length(),R=o.r+.062;if(l<R)mid.addScaledVector(d.dot(fwd)<.02?d.addScaledVector(fwd,.03-d.dot(fwd)).normalize():d.normalize(),R-l)}};
+      for(let i=0;i<4;i++)clear();
+      for(let i=0;i<8;i++)for(const s of ['l','r']){const w=mid.clone().addScaledVector(lat,OUT[s]*PALMS/2),far=pull.subVectors(P[s].s,w).length()-(len[s].u+len[s].f-.004);if(far>0)mid.addScaledVector(pull.normalize(),far)}
+      for(const s of ['l','r']){const p=P[s],{u,f,h}=len[s],to=mid.clone().addScaledVector(lat,OUT[s]*PALMS/2).sub(p.s),D=clamp(to.length(),Math.abs(u-f)+.02,u+f-.002);to.normalize();
+        const pole=p.e.clone().sub(p.s);pole.addScaledVector(to,-pole.dot(to));if(pole.lengthSq()<1e-4)pole.copy(lat).multiplyScalar(OUT[s]).addScaledVector(to,-to.dot(lat)*OUT[s]);pole.normalize();
+        const q=(u*u-f*f+D*D)/(2*D),bend=Math.sqrt(Math.max(0,u*u-q*q)),elbow=v=>p.s.clone().addScaledVector(to,q).addScaledVector(v,bend);let e=elbow(pole);
+        // an upper arm that would press into the head swings its elbow outwards
+        const {a:h0,b:h1,r}=solid[0],[i,j]=closest(h0,h1,p.s,e),press=r+.05-mix(h0,h1,i).distanceTo(mix(p.s,e,j));
+        if(press>0){const side=lat.clone().multiplyScalar(OUT[s]);side.addScaledVector(to,-side.dot(to)).normalize();pole.lerp(side,smoothstep(press,0,.03)).normalize();e=elbow(pole)}
+        p.e.lerp(e,meet);p.w.lerp(p.s.clone().addScaledVector(to,D),meet);p.t=p.w.clone().addScaledVector(p.w.clone().sub(p.e).normalize(),h)}
+      fix(P.l,len.l);fix(P.r,len.r)}
     const raw={l:{...P.l},r:{...P.r}};for(const s of ['l','r'])for(const j in raw[s])raw[s][j]=P[s][j].clone();
     // only keep the obstacles each arm could reach, and stop as soon as nothing overlaps
     const reach={};for(const s of ['l','r'])reach[s]=solid.filter(o=>{const ax=o.b.clone().sub(o.a),L=ax.lengthSq()||1;return[P[s].e,mix(P[s].e,P[s].w,.5),P[s].w,P[s].t].some(p=>{const d=p.clone().sub(o.a);d.addScaledVector(ax,-clamp(d.dot(ax)/L,0,1));return d.length()<o.r+.19})});
@@ -103,7 +117,7 @@ export class Contact{
             d0.lerpVectors(raw[s][p],raw[s][q_],u).sub(o.a);d0.addScaledVector(ax,-clamp(d0.dot(ax)/L,0,1));
             const x=d0.dot(lat),z=d0.dot(fwd),q=smoothstep(Math.abs(x)/R,.45,.9)*(o.side&&x*o.side<0?0:1),k=o.shin?0:smoothstep(-z/R,o.side?.6:.35,o.side?.95:.8),dg=d.dot(g.copy(fwd).multiplyScalar((1-q)*(1-k)-k).addScaledVector(lat,Math.sign(x)*q).normalize());
             need=-dg+Math.sqrt(Math.max(0,dg*dg-l*l+R*R));d.copy(g)}
-          else{if(l<1e-4)d.copy(fwd);d.normalize()}
+          else{if(meet>0&&p!=='s')d.addScaledVector(lat,-d.dot(lat)*meet);if(d.lengthSq()<1e-8)d.copy(fwd);d.normalize()}
           need*=.6;if(p!=='s')a.addScaledVector(d,need*(1-u));c.addScaledVector(d,need*(p==='s'?Math.max(u,.5):u))}
       }
       fix(P.l,len.l);fix(P.r,len.r);if(moved<.0015&&it>2&&(meet===0||it>7))break;

@@ -3,7 +3,7 @@ import {$,esc,cfg,store,hist,today,show} from './util.js';
 import {pose,REST} from './poses.js';
 import {body,evaluate} from './scoring.js';
 import {V,Mannequin,fig3,worldP} from './mannequin.js';
-import {AvatarSmoother} from './motion.js';
+import {AvatarSmoother,Palms} from './motion.js';
 import {Coach,freePose,ground,restPose,still} from './coach.js';
 import {makeStage,frame} from './stage.js';
 import {THUMB} from './home.js';
@@ -21,6 +21,7 @@ import {loadMP,detect,drawSkeleton,cam,stopCam,flipCam,keepAwake} from './camera
 import {gesturesWanted,crossProgress,feedHand,moveCursor,hideCursor,carryOn,stopGestures} from './gesture.js';
 import {applyTuning,debug} from './debug.js';
 
+const PALMS=new Set(['mountain','tree','sidebend']); // front-facing poses with joined hands
 const _a=V(),_b=V();
 let W=1,H=1;
 let stage=null,coach=null,you=null,move=null,S=null,running=false;
@@ -43,7 +44,7 @@ export async function startClass(cls){
   }catch(e){$('ldT').textContent='启动失败';$('ldP').textContent=(e.message||e)+'。请允许摄像头权限，并用 https 网址打开本页。';$('ldBack').style.display='inline-flex';return}
   $('loading').style.display='none';
   const flow=cls.flow?new FlowMotion(coach,cls):null;if(flow)flow.base=move.base;
-  S={cls,flow,limbs:null,items:flow?flow.line.moves.map(m=>({name:m.name,key:'flow_'+m.id,tip:m.tip,checks:[],from:m.from,to:m.to,sum:0,n:0})):cls.items.map(([id,s,h],i)=>({...applyTuning(pose(id,s)),hold:h,teach:cls.teach&&cls.items.findIndex(x=>x[0]===id)===i})),i:0,phase:'scan',t0:performance.now(),scanT:0,results:[],start:performance.now(),avatar:new AvatarSmoother(),lastDet:0,score:0,snap:true,paused:null,lost:0};move.go(restPose());you.fade(0,9);
+  S={cls,flow,limbs:null,items:flow?flow.line.moves.map(m=>({name:m.name,key:'flow_'+m.id,tip:m.tip,checks:[],from:m.from,to:m.to,sum:0,n:0})):cls.items.map(([id,s,h],i)=>({...applyTuning(pose(id,s)),hold:h,teach:cls.teach&&cls.items.findIndex(x=>x[0]===id)===i})),i:0,phase:'scan',t0:performance.now(),scanT:0,results:[],start:performance.now(),avatar:new AvatarSmoother(),palms:new Palms(),lastDet:0,score:0,snap:true,paused:null,lost:0};move.go(restPose());you.fade(0,9);
   music.start();setHud('身体扫描','','–');say('请站到画面中央，双手自然下垂，让全身进入画面',true);
   if(!running){running=true;requestAnimationFrame(loop)}
 }
@@ -214,7 +215,8 @@ function loop(now){
   const guide=!!cur?.timed&&S.phase==='follow';if(guide&&newFrame)S.sure=damp(S.sure??0,L&&evaluate(body(L,W,H),cur.checks).score>=70?1:0,3,Math.max(det,.03));
   const P=S.avatar.update(dt);S.outline=guide&&!(P&&S.sure>.5);
   if(S.outline){you.root.position.set(0,0,0);still(you,cur);you.root.position.x+=gap;you.tint(C_IDLE,dt)}
-  else if(P){if(free){you.root.position.y=0;freePose(you,P);you.root.position.set(gap,0,0);ground(you)}else you.pose(P,dt);}
+  else if(P){const ask=!!cur&&!!(cur.o?.palms||PALMS.has(cur.id)),meet=free&&!ask?0:S.palms.update(P,dt,ask); // from the side, hands on the floor look joined too
+    if(free){you.root.position.y=0;freePose(you,P,{},meet);you.root.position.set(gap,0,0);ground(you)}else you.pose(P,dt,meet);}
   you.fade(S.outline?.5:P&&mode!=='coach'?.86:0,dt);$('lblYou').textContent=S.outline?'你（示意）':'你';
   coach.ring.position.x=-gap;you.ring.position.x=gap;
   const h=S.vh=damp(S.vh??2.15,floor?(cur.at==='four'||cur.at==='kneel'?1.75:1.45):2.15,2,dt),cy=h*.43;

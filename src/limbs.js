@@ -2,7 +2,7 @@
 export const LIMBS=['lArm','rArm','lLeg','rLeg','trunk'];
 const ARMS=['lArm','rArm'],LEGS=['lLeg','rLeg'];
 const BY={lKnee:['lLeg'],rKnee:['rLeg'],lElb:['lArm'],rElb:['rArm'],lArm:['lArm'],rArm:['rArm'],tilt:['trunk'],tiltL:['trunk'],tiltR:['trunk'],tiltAbs:['trunk'],bigTilt:['trunk'],trunk:['trunk'],
-  stance:LEGS,split:LEGS,ankWide:LEGS,kneeWide:LEGS,sKnee:LEGS,sHip:LEGS,hipUp:['trunk',...LEGS],sElb:ARMS,sArm:ARMS};
+  stance:LEGS,split:LEGS,ankWide:LEGS,kneeWide:LEGS,sKnee:LEGS,sHip:LEGS,hipUp:['trunk',...LEGS],arch:['trunk'],sElb:ARMS,sArm:ARMS};
 const side=(l,r,low)=>(low?l<=r:l>=r)?'l':'r';
 export function limbsOf(c,g){
   if(c.parts)return c.parts;

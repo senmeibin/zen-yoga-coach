@@ -1,7 +1,7 @@
 // Replays joint values measured on a real person (phone upright, front camera, 2026-12-31) through the rules:
 // what they did well must score well, and standing upright must not pass as a side bend. Usage: npm test
 import {pose} from '../src/poses.js';
-import {evaluate} from '../src/scoring.js';
+import {J, body, evaluate} from '../src/scoring.js';
 
 // hands above the head, and (for the tree) a foot above the other knee
 const up = {nose: {y: 1}, lw: {y: 0}, rw: {y: 0}, ls: {y: 2}, rs: {y: 2}, lh: {y: 3}, rh: {y: 3}, la: {y: 4}, ra: {y: 4}, lk: {y: 5}, rk: {y: 5}, sh: 1};
@@ -32,6 +32,21 @@ let bad = 0;
 for (const [name, id, side, g, lo, hi] of cases) {
   const {score, hint} = evaluate({...up, ...g}, pose(id, side).checks), ok = score >= lo && score <= hi; if (!ok) bad++;
   console.log(ok ? 'ok  ' : 'BAD ', name, score, `(${lo}–${hi})`, hint || '');
+}
+
+// Bridge, worked out from human proportions (metres; lying on the back, seen from the side): how high the hips are, and
+// how far the feet are from the shoulders. The coach's figure once asked for hips higher than a person can lift them.
+const bridge = (hip, foot, flip = 1, roll = 0) => {
+  const T = .5, thigh = .42, shin = .41, sh = .07, ank = .08, hx = Math.sqrt(T * T - (hip - sh) ** 2), d = Math.hypot(foot - hx, ank - hip);
+  const a = Math.atan2(ank - hip, foot - hx) + Math.acos((thigh ** 2 + d * d - shin ** 2) / (2 * thigh * d));
+  const at = {s: [0, sh], h: [hx, hip], k: [hx + thigh * Math.cos(a), hip + thigh * Math.sin(a)], a: [foot, ank], e: [.26, .05], w: [.5, .04]};
+  const L = Array.from({length: 33}, () => ({x: .5, y: .5, visibility: 1})), c = Math.cos(roll), s = Math.sin(roll);
+  const put = (i, [x, y]) => { L[i] = {x: .5 + flip * (x * c - y * s) * .5, y: .7 - (x * s + y * c) * .5, visibility: 1}; };
+  for (const k in at) { put(J['l' + k], at[k]); put(J['r' + k], at[k]); } put(0, [-.2, .1]);
+  return evaluate(body(L, 1000, 1000), pose('bridge', '').checks).score;
+};
+for (const foot of [.65, .75, .85]) for (const flip of [1, -1]) for (const roll of [-.1, 0, .1]) for (const [hip, lo, hi] of [[.1, 0, 50], [.22, 75, 100], [.3, 95, 100], [.36, 95, 100]]) {
+  const score = bridge(hip, foot, flip, roll); if (score < lo || score > hi) { bad++; console.log('BAD  桥式', {hip, foot, flip, roll, score}); }
 }
 if (bad) process.exit(1);
 console.log('OK: real measurements');

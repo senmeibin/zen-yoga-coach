@@ -10,7 +10,7 @@ import {Contact} from './contact.js';
 export const fig3=f=>{const P={};for(const k in f)P[k]=new THREE.Vector3((f[k][0]-.5)*2,(.92-f[k][1])*2,(f[k][2]||0)*2);return P};
 // world landmarks (metres, x→image right, y down, z away) → mirror-view points like fig3
 export function worldP(WL){const P={},at=i=>new THREE.Vector3(-WL[i].x,-WL[i].y,-WL[i].z);for(const k in J)if(k!=='nose')P[k]=at(J[k]);
-  P.head=at(7).lerp(at(8),.5);P.lt=at(31);P.rt=at(32);return P}
+  P.head=at(7).lerp(at(8),.5);P.lt=at(31);P.rt=at(32);P.lf=at(17).lerp(at(19),.5);P.rf=at(18).lerp(at(20),.5);return P}
 
 export const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();
 const _c=new THREE.Color(),LIMB_OK=new THREE.Color('#3fae7c'),LIMB_NEAR=new THREE.Color('#f2b134'),LIMB_OFF=new THREE.Color('#f0642d');
@@ -59,7 +59,8 @@ export class Mannequin{
   }
   reset(){for(const [n,q] of this.rest)n.quaternion.copy(q)}
   begin(){this.root.getWorldQuaternion(_rq)} // aim() directions are relative to the root's facing
-  pose(P,dt=0){
+  // meet: how far the palms are joined, 0..1; worked out from the points when left out
+  pose(P,dt=0,meet=palmsMeet(P)){
     this.reset();this.root.updateMatrixWorld(true);this.begin();const b=this.b,d=V();
     const mid=(x,y)=>V().addVectors(x,y).multiplyScalar(.5);
     this.aim(b.Spine,b.Neck,d.subVectors(mid(P.ls,P.rs),mid(P.lh,P.rh)));
@@ -69,7 +70,7 @@ export class Mannequin{
       this.aim(b[S+'UpLeg'],b[S+'Leg'],d.subVectors(P[s+'k'],P[s+'h']));
       this.aim(b[S+'Leg'],b[S+'Foot'],d.subVectors(P[s+'a'],P[s+'k']));
     }
-    this.contact.legs(true);this.contact.arms(palmsMeet(P),dt,armsCross(P));
+    this.contact.legs(true);this.contact.arms(meet,dt,armsCross(P)*(1-meet));
     // keep feet on the floor
     let m=1e9;for(const n of ['LeftFoot','RightFoot','LeftToeBase','RightToeBase']){b[n].getWorldPosition(_a);m=Math.min(m,_a.y)}
     this.root.position.y+=this.floor+REST_GAP-m;

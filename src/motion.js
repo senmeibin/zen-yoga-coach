@@ -100,6 +100,18 @@ export class CoachMotion{
   }
 }
 
+/* Are the tracked person's palms together? The measured wrists of joined hands stay a hand's width apart and jitter,
+   above all in depth, so this looks at wrists and knuckles, trusts depth less, and does not let go at the first wobble.
+   expected: the pose asks for it, so less proof is needed. */
+export class Palms{
+  constructor(){this.v=0;this.on=false}
+  update(P,dt,expected=false){
+    const w=P.ls.distanceTo(P.rs)||1,gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,(a.z-b.z)*.4)/w,d=Math.min(gap(P.lw,P.rw),P.lf?gap(P.lf,P.rf)+.05:9),x=(P.rw.x-P.lw.x)/w;
+    const near=expected?.62:.42,far=expected?.9:.65;if(x<-.35)this.on=false;else if(d<near)this.on=true;else if(d>far)this.on=false;
+    return this.v=clamp(this.v+(this.on?dt:-dt)/.35,0,1);
+  }
+}
+
 /* One Euro filter: steady when you hold still, quick when you move. */
 const alpha=(fc,dt)=>1/(1+1/(2*Math.PI*fc*dt));
 export class AvatarSmoother{

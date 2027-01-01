@@ -32,8 +32,9 @@ const HINT={tiltAbs:['','身体保持正直'],sKnee:['膝盖再伸直一些','�
   trunk:['上身再往下一些','上身再抬起来一些'],sElb:['手臂伸直','手肘再弯一点'],sArm:['手臂再抬高一点','手臂再放低一点'],armMax:['手臂再抬高一点','手臂再放低一点'],hipUp:['臀部再抬高一点','臀部再放低一点'],ankUp:['脚再抬高一点','脚再放低一点'],split:['双脚再分开一些','双脚距离缩小一些']};
 const PCT=new Set(['hipUp','ankUp','split']);
 // rules take their targets from the coach's own figure, so the two can never disagree: [metric, tolerance, weight, hints?]
+// (so the figure has to be one a person can reach). A ready-made rule {m,op,t,...} is used as it is.
 function rules(list,fig){const g=body(landmarks(fig),1000,1000);
-  return list.map(([m,tol,w=1,hint=HINT[m]])=>({m,t:Math.round(g[m]),tol,lo:hint[0],hi:hint[1],w,fall:PCT.has(m)?35:25}))}
+  return list.map(x=>{if(x.m)return{...x};const [m,tol,w=1,hint=HINT[m]]=x;return{m,t:Math.round(g[m]),tol,lo:hint[0],hi:hint[1],w,fall:PCT.has(m)?35:25}})}
 
 const SIDEWAYS=s=>`身体转向${s==='r'?'右':'左'}侧，侧面对着镜头。`;
 const S=(name,at,o,c,text,x={})=>({name,at,view:'side',o:{view:'side',...o},c,text:s=>SIDEWAYS(s)+(typeof text==='function'?text(s):text),...x});
@@ -52,7 +53,7 @@ const D={
  pyramid:S('加强侧伸展','fold',{trunk:112,thighl:26,shinl:26,thighr:-28,shinr:-28,arm:6,armOut:.3},[['trunk',25,3],['split',35,2],['kMin',20]],s=>`${W(s)}脚在前，${O(s)}脚在后，双腿伸直，上身向前腿折叠，双手放在小腿或地面。`,{sided:true}),
  dancer:S('舞王式','stand',{trunk:28,thighl:0,thighr:-72,shinr:-160,arml:118,forel:118,armr:[.24,-.42,-.87],forer:[.16,-.36,-.92],footr:'point'},[['ankUp',40,3],['kMin',30],['kMax',18],['trunk',20]],s=>`${W(s)}腿站稳，${O(s)}手抓住${O(s)}脚背向后上方抬起，${W(s)}臂向前伸展。站不稳可以扶墙。`,{sided:true}),
  kneeLift:S('提膝平衡','stand',{trunk:0,thighl:94,shinl:4,thighr:0,arm:178,armOut:.16,footl:'flex'},[['hMin',22,3],['kMax',16],['trunk',12],['armMax',30]],s=>`${O(s)}腿站稳，${W(s)}膝抬到与髋部同高，双臂向上延展。`,{sided:true}),
- garland:S('花环式','stand',{trunk:22,thigh:112,shin:-32,arm:42,fore:125,wide:.55,armOut:.1,join:1.6},[['hipUp',28,3],['sKnee',28,2],['trunk',25]],'双脚分开略宽于肩，脚尖朝外，屈膝深蹲，双手在胸前合十。脚跟踩不到地可以垫高。'),
+ garland:S('花环式','stand',{trunk:22,thigh:112,shin:-32,arm:42,fore:125,wide:.55,armOut:.1,join:1.6,palms:true},[['hipUp',28,3],['sKnee',28,2],['trunk',25]],'双脚分开略宽于肩，脚尖朝外，屈膝深蹲，双手在胸前合十。脚跟踩不到地可以垫高。'),
  /* ---- kneeling ---- */
  lowLunge:S('低弓步','kneel',{trunk:-3,thighl:104,shinl:-24,thighr:-32,shinr:-92,arm:180,armOut:.16,footr:'point'},[['hipUp',28,2],['trunk',16],['split',45,2],['armMax',30]],s=>`${W(s)}腿在前屈膝，${O(s)}膝和${O(s)}脚背落地，髋部下沉，双臂向上延展。`,{sided:true}),
  vajra:S('金刚坐','kneel',{trunk:0,thigh:84,shin:-92,arm:22,fore:78,armOut:.12,foot:'point'},[['trunk',12,2],['sKnee',28,2],['hipUp',25,2]],'双膝并拢跪坐在脚跟上，脊柱向上延展，双手放在大腿上，自然呼吸。'),
@@ -61,7 +62,7 @@ const D={
  gate:N('门闩式','kneel',{trunk:[-.42,1,0],thighr:0,shinr:-90,thighl:[-1,-.5,.06],shinl:[-1,-.5,.06],arml:[-.72,-.8,.12],armr:[.12,1,.05],forer:[-.75,.8,.05],footr:'point'},[['hipUp',30,2],['bigTilt',12,3,['上身再向侧面弯一点','回来一点']],['armMax',35]],s=>`${O(s)}膝跪地，${W(s)}腿向侧面伸直，上身向${W(s)}侧弯曲，${O(s)}臂举过头顶。`,{sided:true}),
  /* ---- hands on the floor ---- */
  downDog:S('下犬式','four',{trunk:134,thigh:-30,arm:46,armOut:.16,head:140,foot:'flat'},[['sHip',25,3],['trunk',18,2],['sKnee',25],['sElb',25]],'双手双脚撑地，臀部向上向后推，身体成倒 V 形，手臂和背部成一条直线，膝盖可以微弯。',{touch:['w','a']}),
- dogSplit:S('单腿下犬式','four',{trunk:134,thighl:-28,thighr:-132,arm:46,armOut:.16,head:140,footr:'point'},[['ankUp',45,3],['trunk',20,2],['kMin',25]],s=>`从下犬式开始，${O(s)}腿向后上方抬起伸直，髋部保持稳定。`,{sided:true,touch:['w','a']}),
+ dogSplit:S('单腿下犬式','four',{trunk:134,thighl:-28,thighr:-132,arm:46,armOut:.16,head:140,footr:'point'},[['ankUp',100,3],['trunk',20,2],['kMin',25]],s=>`从下犬式开始，${O(s)}腿向后上方抬起伸直，髋部保持稳定。`,{sided:true,touch:['w','a']}),
  plank:S('平板式','four',{trunk:70,thigh:-72,arm:0,foot:'tuck'},[['sHip',16,3],['trunk',16,2],['sKnee',18],['sElb',22]],'双手在肩膀正下方撑地，身体从头到脚跟成一条直线，收紧腹部。',{touch:['w','t']}),
  forearmPlank:S('前臂平板式','four',{trunk:80,thigh:-82,arm:0,fore:90,foot:'tuck'},[['sHip',16,3],['trunk',14,2],['sElb',28],['sKnee',18]],'前臂撑地，手肘在肩膀正下方，身体成一条直线，不要塌腰。',{touch:['e','t']}),
  chaturanga:S('四柱支撑','four',{trunk:86,thigh:-86,arm:-76,fore:4,foot:'tuck',plant:-.2},[['sHip',16,3],['trunk',13,2],['sElb',28,2]],'从平板式屈肘下降，上臂贴近身体并与地面平行，身体保持一条直线。吃力时双膝落地。',{touch:['w','t']}),
@@ -77,16 +78,16 @@ const D={
  seatedFold:S('坐立前屈','sit',{trunk:62,chest:74,head:80,thigh:90,shin:90,arm:78,armOut:.2,foot:'flex'},[['trunk',22,3],['sKnee',25],['hipUp',25,2]],'坐姿双腿伸直，从髋部向前折叠，双手伸向脚的方向，不要勉强拉扯。',{timed:true}),
  boat:S('船式','sit',{trunk:-36,thigh:132,shin:132,arm:104,fore:100,armOut:.5,foot:'point'},[['ankUp',30,3],['trunk',16,2],['sHip',22,2],['sKnee',28]],'坐姿，上身后倾，双腿抬起，身体成 V 字形，双臂向前平伸。吃力时可以屈膝。'),
  butterfly:N('束角式','sit',{trunk:4,thighl:[-.86,-.16,.5],shinl:[.44,-.05,.6],thighr:[.86,-.16,.5],shinr:[-.44,-.05,.6],arml:[-.16,-.95,.3],armr:[.16,-.95,.3],forel:[.35,-.65,.65],forer:[-.35,-.65,.65],foot:'side'},[['hipUp',22,3],['kneeWide',45,2,['膝盖再向两侧打开','']],['tiltAbs',10]],'坐直，双脚脚底相对，膝盖向两侧打开，双手扶住脚踝，脊柱向上延展。'),
- wideSeat:N('坐角式','sit',{trunk:0,thighl:[-.92,-.06,.38],shinl:[-.92,-.06,.38],thighr:[.92,-.06,.38],shinr:[.92,-.06,.38],arm:178,armOut:.16,foot:'up',lift:.035},[['hipUp',22,2],['ankWide',70,3,['双腿再打开一些','']],['armMax',35],['tiltAbs',10]],'坐姿，双腿向两侧大幅打开伸直，脚尖朝上，双臂向上延展。'),
+ wideSeat:N('坐角式','sit',{trunk:0,thighl:[-.92,-.06,.38],shinl:[-.92,-.06,.38],thighr:[.92,-.06,.38],shinr:[.92,-.06,.38],arm:178,armOut:.16,foot:'up',lift:.035},[['hipUp',22,2],['ankWide',120,3,['双腿再打开一些','']],['armMax',35],['tiltAbs',10]],'坐姿，双腿向两侧大幅打开伸直，脚尖朝上，双臂向上延展。'),
  /* ---- supine ---- */
- bridge:S('桥式','supine',{trunk:-122,thigh:80,shin:4,arm:88,armOut:.3,head:-76,foot:'flat'},[['hipUp',22,3],['sKnee',25,2],['sHip',25,2]],'仰卧屈膝，双脚踩地，臀部向上抬起，肩膀和双脚支撑，手臂放在身体两侧。',{touch:['s','a']}),
+ bridge:S('桥式','supine',{trunk:-119,thigh:107,shin:3,arm:64,armOut:.3,wide:.1,head:-64,foot:'flat',supine:true,above:.045},[{m:'arch',op:'>',t:.28,ramp:.18,w:3,hint:'臀部再抬高一点'},['sKnee',35,1,['双脚离臀部远一点','双脚再靠近臀部一些']],['sHip',32,1,['臀部再抬高一点','']]],'仰卧屈膝，双脚踩地，臀部向上抬起，肩膀和双脚支撑，手臂放在身体两侧。',{touch:['s','t']}),
  legsUp:S('仰卧举腿','supine',{trunk:-90,thigh:178,arm:90,armOut:.3,head:-76,foot:'flex'},[['sHip',20,3],['trunk',18,2],['sKnee',22]],'仰卧，双腿并拢向上伸直，与地面垂直，手臂放松放在身体两侧。',{timed:true,touch:['s','h']}),
  legRaise:S('仰卧单抬腿','supine',{trunk:-90,thighl:172,thighr:87,arm:88,armOut:.4,head:-76,foot:'flex'},[['hMin',22,3],['hMax',20],['trunk',18,2],['kMin',22]],s=>`仰卧，${W(s)}腿向上伸直抬起，${O(s)}腿贴地伸直，腰背放松。`,{sided:true,touch:['s','h']}),
  savasana:S('摊尸式','supine',{trunk:-90,thigh:87,arm:84,armOut:.52,wide:.12,head:-76,foot:'rest'},[['trunk',18,2],['sHip',20,2],['hipUp',20,2]],'仰卧，双腿自然分开，手臂放在身体两侧，掌心向上，闭上眼睛，放松全身。',{timed:true,touch:['s','h']}),
  /* ---- standing, facing the camera, but tipping the whole body ---- */
  halfMoon:N('半月式','stand',{lat:[.2,.98,0],trunk:[-.98,.2,0],thighl:[.02,-1,0],thighr:[1,.02,0],arml:[-.03,-1,.05],armr:[0,1,0],footr:'side',footl:'out'},[['ankUp',40,3],['bigTilt',22,3,['上身再向侧面倾斜','上身再抬起来一些']],['kMin',20],['armMax',45]],s=>`${W(s)}腿站稳，上身向${W(s)}侧倾倒，${W(s)}手靠近地面，${O(s)}腿抬到与地面平行，${O(s)}臂指向天空。可以扶椅子。`,{sided:true}),
  legSide:N('侧抬腿平衡','stand',{trunk:0,thighl:[-1,-.22,.06],shinl:[-1,-.22,.06],thighr:[-.05,-1,0],arml:[-1,.05,0],armr:[1,.05,0],footl:'up'},[['ankUp',40,3],['kMin',18],['tiltAbs',12,2],['armMax',30]],s=>`${O(s)}腿站稳，${W(s)}腿伸直向侧面抬起，双臂平举保持平衡，上身不要歪。`,{sided:true}),
- sideLunge:N('侧弓步','stand',{trunk:14,thighl:[-.8,-.42,.42],shinl:[.02,-1,-.2],thighr:[.86,-.62,.04],shinr:[.86,-.62,.04],arm:62,fore:128,armOut:.12,join:1.5,footr:'out',footl:'out'},[['hipUp',28,3],['kMin',30,2],['kMax',18,2]],s=>`双脚大幅分开，${W(s)}膝弯曲下蹲，${O(s)}腿伸直，双手在胸前合十。`,{sided:true}),
+ sideLunge:N('侧弓步','stand',{trunk:14,thighl:[-.8,-.42,.42],shinl:[.02,-1,-.2],thighr:[.86,-.62,.04],shinr:[.86,-.62,.04],arm:62,fore:128,armOut:.12,join:1.5,palms:true,footr:'out',footl:'out'},[['hipUp',28,3],['kMin',30,2],['kMax',18,2]],s=>`双脚大幅分开，${W(s)}膝弯曲下蹲，${O(s)}腿伸直，双手在胸前合十。`,{sided:true}),
 };
 export const MORE=Object.fromEntries(Object.entries(D).map(([id,d])=>[id,{name:d.name,sided:d.sided,timed:d.timed,free:true,view:d.view,at:d.at,touch:d.touch,o:d.o,desc:d.text,
   pts:s=>points(d.o,s),fig:s=>flat(points(d.o,s)),checks:s=>rules(d.c,flat(points(d.o,s)))}]));
